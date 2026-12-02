@@ -75,10 +75,10 @@ PlaylistTracks SpotifyAPI::GetPlaylist(const std::string& id)
     
     if (_spotifyAuth.Authorization.empty()) {
         // Could not get auth, return first 30 tracks
-        Logger::Info("Failed to get spotify auth. Getting the first 30 playlist tracks...");
+        Logger::Info("Failed to get spotify auth. Getting the first 30 tracks...");
         
         nlohmann::json json = GetPageJson("playlist", id);
-        if (json.empty() || json.is_null()) return PlaylistTracks();
+        if (json.empty() || json.is_null()) return {};
         
         return ParsePlaylist(json);
     }
@@ -102,9 +102,10 @@ PlaylistTracks SpotifyAPI::GetPlaylist(const std::string& id)
                 {"uri", "spotify:playlist:" + id},
                 {"limit", PLAYLIST_REQUEST_TRACK_LIMIT},
                 {"offset", retrievedTracks},
-                {"includeEpisodeContentRatingsV2", true}
+                {"includeEpisodeContentRatingsV2", true},
+                {"enableWatchFeedEntrypoint", false}
             }},
-            {"operationName", "queryPlaylist"},
+            {"operationName", "fetchPlaylist"},
             {"extensions", {
                 {"persistedQuery", {
                     {"version", 1},
@@ -116,7 +117,11 @@ PlaylistTracks SpotifyAPI::GetPlaylist(const std::string& id)
         NetworkResponse response = request.Post(postData);
         if (response.Body.empty()) break;
 
-        nlohmann::json currentJson = nlohmann::json::parse(response.Body);
+        nlohmann::json currentJson = nlohmann::json::parse(response.Body, {}, false);
+        if (currentJson.empty()) {
+            Logger::Warning("Failed to parse playlist response: " + response.Body);
+            continue;
+        }
 
         if (json.empty()) {
             json = currentJson;
@@ -138,6 +143,8 @@ PlaylistTracks SpotifyAPI::GetPlaylist(const std::string& id)
 
 TrackData SpotifyAPI::ParseTrack(nlohmann::json json)
 {
+    // New playlists contain both itemV2 & itemV3, prefer itemV2 as it has more data
+
     if (json.contains("track"))       json = json["track"];
     else if (json.contains("itemV2")) json = json["itemV2"]["data"];
     else if (json.contains("itemV3")) return ParseTrackV3(json);
@@ -152,7 +159,19 @@ TrackData SpotifyAPI::ParseTrack(nlohmann::json json)
     track.Explicit = json["contentRating"]["label"] == "EXPLICIT";
     track.DiscNumber = json.value("discNumber", 0);
     track.TrackNumber = json.value("trackNumber", 0);
-    track.SetDuration(json["duration"]["totalMilliseconds"]);
+
+    // Duration
+    nlohmann::json durationJson;
+    if (json.contains("trackDuration"))
+        durationJson = json["trackDuration"];
+    else if (json.contains("duration"))
+        durationJson = json["duration"];
+    else if (json.contains("episodeDuration"))
+        durationJson = json["episodeDuration"];
+    else if (json.contains("audiobookDuration"))
+        durationJson = json["audiobookDuration"];
+
+    track.SetDuration(durationJson["totalMilliseconds"]);
 
     // Artists
     if (json.contains("firstArtist")) {
@@ -185,11 +204,8 @@ TrackData SpotifyAPI::ParseTrack(nlohmann::json json)
     // Release date
     if (json.contains("releaseDate")) {
         nlohmann::json dateJson = json["releaseDate"];
-
-        track.ReleaseYear = std::to_string(dateJson["year"].get<int>());
-        track.ReleaseDate = track.ReleaseYear;
-        if (dateJson.contains("month")) track.ReleaseDate += "-" + std::to_string(dateJson["month"].get<int>());
-        if (dateJson.contains("day"))   track.ReleaseDate += "-" + std::to_string(dateJson["day"].get<int>());
+        track.ReleaseDate = ParseDate(dateJson);
+        track.ReleaseYear = StringUtils::Split(track.ReleaseDate, "-").front();
 
         if (track.Album.ReleaseDate == "") {
             track.Album.ReleaseDate = track.ReleaseDate;
@@ -254,9 +270,8 @@ TrackData SpotifyAPI::ParseTrackV3(nlohmann::json json)
 
     nlohmann::json publishedAtJson = JsonUtils::SafelyNavigate(albumJson, { "publishingMetadataTrait", "firstPublishedAt" });
     if (!publishedAtJson.empty()) {
-        std::string releaseDate = publishedAtJson.value("isoString", "");
-        album.ReleaseYear = StringUtils::Split(releaseDate, "-").front();
-        album.ReleaseDate = releaseDate;
+        album.ReleaseDate = ParseDate(publishedAtJson);
+        album.ReleaseYear = StringUtils::Split(album.ReleaseDate, "-").front();
     }
 
     album.SetMainArtist(track.GetMainArtist());
@@ -328,10 +343,8 @@ AlbumTracks SpotifyAPI::ParseAlbum(const nlohmann::json& json)
     // Release Date
     if (json.contains("date")) {
         nlohmann::json dateJson = json["date"];
-        album.ReleaseYear = std::to_string(dateJson["year"].get<int>());
-        album.ReleaseDate = std::to_string(dateJson["year"].get<int>());
-        if (dateJson.contains("month")) album.ReleaseDate += "-" + std::to_string(dateJson["month"].get<int>());
-        if (dateJson.contains("day"))   album.ReleaseDate += "-" + std::to_string(dateJson["day"].get<int>());
+        album.ReleaseDate = ParseDate(dateJson);
+        album.ReleaseYear = StringUtils::Split(album.ReleaseDate, "-").front();
     }
 
     // Main Artist
@@ -374,7 +387,7 @@ PlaylistTracks SpotifyAPI::ParsePlaylist(const nlohmann::json& json)
     const nlohmann::json& playlistJson = json.contains("data") ? json["data"]["playlistV2"] : json;
 
     PlaylistData playlist(EPlatform::Spotify);
-    playlist.Id = playlistJson["id"];
+    playlist.Id = StringUtils::Split(playlistJson["uri"], ":").back();
     playlist.Url = PLAYLIST_URL + playlist.Id;
     playlist.Name = playlistJson["name"];
     playlist.Description = playlistJson["description"];
@@ -401,6 +414,23 @@ PlaylistTracks SpotifyAPI::ParsePlaylist(const nlohmann::json& json)
     playlistTracks.Tracks = tracks;
 
     return playlistTracks;
+}
+
+std::string SpotifyAPI::ParseDate(const nlohmann::json& json)
+{
+    std::string releaseDate = "";
+    if (json.contains("isoString")) {
+        releaseDate = json.value("isoString", "");
+        releaseDate = StringUtils::Split(releaseDate, "T").front();
+
+        return releaseDate;
+    }
+
+    releaseDate = json["year"].get<int>();
+    if (json.contains("month")) releaseDate += "-" + std::to_string(json["month"].get<int>());
+    if (json.contains("day"))   releaseDate += "-" + std::to_string(json["day"].get<int>());
+
+    return releaseDate;
 }
 
 std::string SpotifyAPI::GetLargestImageUrl(const nlohmann::json& json)

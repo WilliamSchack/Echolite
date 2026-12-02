@@ -9,12 +9,13 @@ SpotifyAuth SpotifyAuthRetriever::GetAuth(const std::string& url)
     webProfile->setUrlRequestInterceptor(interceptor);
 
     QWebEnginePage* webPage = new QWebEnginePage(webProfile);
-    webPage->load(QUrl(QString::fromStdString(url)));
-
+    
     // Wait for authorisation
     QEventLoop loop;
     QObject::connect(interceptor, &SpotifyAuthInterceptor::ValuesRetrieved, &loop, &QEventLoop::quit);
     QTimer::singleShot(TIMEOUT_MS, &loop, &QEventLoop::quit);
+
+    webPage->load(QUrl(QString::fromStdString(url)));
     loop.exec();
 
     SpotifyAuth auth;
@@ -32,8 +33,8 @@ SpotifyAuth SpotifyAuthRetriever::GetAuth(const std::string& url)
     delete webProfile;
 
     if (!foundAll) {
-        Logger::Warning("Could not retrieve spotify auth");
-        return SpotifyAuth();
+        Logger::Warning("Could not retrieve spotify auth: Not all the values were returned");
+        return {};
     }
 
     // Get mobile js for playlist query sha256Hash, cannot get response body from QWebEnginePage so this is the next best thing
@@ -47,8 +48,8 @@ SpotifyAuth SpotifyAuthRetriever::GetAuth(const std::string& url)
 
     std::smatch matches;
     if (!std::regex_search(mobileJs, matches, std::regex(PLAYLIST_QUERY_REGEX))) {
-        Logger::Warning("Could not retrieve spotify auth");
-        return SpotifyAuth();
+        Logger::Warning("Could not retrieve spotify auth: Query function sha not found");
+        return {};
     }
     auth.PlaylistQueryHash = matches[1];
 

@@ -18,8 +18,8 @@ class SpotifyAuthRetriever
     public:
         static SpotifyAuth GetAuth(const std::string& url);
     private:
-        static inline const std::string USER_AGENT = "Mozilla/5.0 (Linux; Android 14) Mobile";
-        static inline const std::string PLAYLIST_QUERY_REGEX = "\"queryPlaylist\",\"query\",\"(.*?)\"";
+        static inline const std::string USER_AGENT = "Mozilla/5.0 (Linux x86_64; rv:149.0) Firefox/149.0";
+        static inline const std::string PLAYLIST_QUERY_REGEX = "\"fetchPlaylist\",\"query\",\"(.*?)\"";
         static inline const unsigned int TIMEOUT_MS = 20000;
 };
 

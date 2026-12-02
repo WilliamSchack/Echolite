@@ -1,11 +1,15 @@
 #include "SpotifyAuthInterceptor.h"
 
+#include "Logger.h"
+
 void SpotifyAuthInterceptor::interceptRequest(QWebEngineUrlRequestInfo &info)
 {
     if (FoundAll)
         return;
 
-    if (info.requestUrl().toString().contains("api-partner.spotify.com")) {
+    QString url = info.requestUrl().toString();
+
+    if (url.contains("api-partner.spotify.com")) {
         const QHash<QByteArray, QByteArray>& httpHeaders = info.httpHeaders();
         if (httpHeaders.contains("authorization") && Authorization.empty())
             Authorization = info.httpHeaders()["authorization"];
@@ -14,13 +18,13 @@ void SpotifyAuthInterceptor::interceptRequest(QWebEngineUrlRequestInfo &info)
     }
 
     // Cant get response body, get the url and do another request for the js
-    if (info.requestUrl().toString().contains("open.spotifycdn.com/cdn/build/mobile-web-player/mobile-web-player."))
+    if (url.contains("open.spotifycdn.com/cdn/build/web-player/web-player.") && url.endsWith(".js"))
         MobileJsUrl = info.requestUrl().toString().toStdString();
 
     if (!Authorization.empty() &&
         !ClientToken.empty() &&
         !MobileJsUrl.empty()) {
-        emit ValuesRetrieved();
         FoundAll = true;
+        emit ValuesRetrieved();
     }
 }

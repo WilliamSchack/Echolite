@@ -49,6 +49,8 @@ class SpotifyAPI
         static AlbumTracks ParseAlbum(const nlohmann::json& json);
         static PlaylistTracks ParsePlaylist(const nlohmann::json& json);
 
+        static std::string ParseDate(const nlohmann::json& json);
+        
         static std::string GetLargestImageUrl(const nlohmann::json& json);
     private:
         static inline const std::string USER_AGENT = "Mozilla/5.0 (Linux; Android 14) Mobile";
