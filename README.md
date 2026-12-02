@@ -251,5 +251,5 @@ The audio quality of each song can be configured in the settings ranging from 33
 
 The currently supported links are:
 
-- Spotify: Track, Album, Playlist, Episode
+- Spotify: Track, Album, Playlist, Episode (Podcast), Show (Audiobook)
 - YouTube: Track, Album, Playlist
