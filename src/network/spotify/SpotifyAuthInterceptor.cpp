@@ -1,7 +1,5 @@
 #include "SpotifyAuthInterceptor.h"
 
-#include "Logger.h"
-
 void SpotifyAuthInterceptor::interceptRequest(QWebEngineUrlRequestInfo &info)
 {
     if (FoundAll)

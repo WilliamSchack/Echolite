@@ -149,11 +149,17 @@ TrackData SpotifyAPI::ParseTrack(nlohmann::json json)
     else if (json.contains("itemV2")) json = json["itemV2"]["data"];
     else if (json.contains("itemV3")) return ParseTrackV3(json);
 
-    bool isEpisode = json.contains("showOrAudiobook");
+    std::string type = json.value("__typename", "");
+    if (type.empty())
+        type = json.contains("showOrAudiobook") ? "Episode" : "Track";
+
+    std::string baseUrl = TRACK_URL;
+    if      (type == "Episode")   baseUrl = EPISODE_URL;
+    else if (type == "Audiobook") baseUrl = SHOW_URL;
 
     TrackData track(EPlatform::Spotify);
     track.Id = StringUtils::Split(json["uri"], ":").back();
-    track.Url = (isEpisode ? EPISODE_URL : TRACK_URL) + track.Id;
+    track.Url = baseUrl + track.Id;
     track.Name = json["name"];
     track.Description = json.value("description", "");
     track.Explicit = json["contentRating"]["label"] == "EXPLICIT";
@@ -178,24 +184,27 @@ TrackData SpotifyAPI::ParseTrack(nlohmann::json json)
         nlohmann::json artistsJson = json["firstArtist"]["items"];
         JsonUtils::ExtendArray(artistsJson, json["otherArtists"]["items"]);
         track.Artists = ParseArtists(artistsJson);
+    } else if (json.contains("authorsV2")) {
+        track.Artists = ParseArtists(json["authorsV2"]);
     } else {
         track.Artists = ParseArtists(json["artists"]["items"]);
     }
 
     // Album
     nlohmann::json albumJson;
-    if      (json.contains("albumOfTrack")) albumJson = json["albumOfTrack"];
-    else if (isEpisode)                     albumJson = json["showOrAudiobook"]["data"];
+    if      (json.contains("albumOfTrack"))    albumJson = json["albumOfTrack"];
+    else if (json.contains("showOrAudiobook")) albumJson = json["showOrAudiobook"]["data"];
+    else if (type == "Episode")                albumJson = JsonUtils::SafelyNavigate(json, { "podcastV2", "data" });
+    else if (type == "Audiobook")              albumJson = json;
     if (!albumJson.empty()) {
         track.Album = ParseAlbum(albumJson).Data;
         
         if (track.Album.Artists.empty() && !track.Artists.empty()) {
             ArtistData firstTrackArtist = track.GetMainArtist();
             track.Album.Artists.push_back(firstTrackArtist);
+        } else if (!track.Album.Artists.empty() && track.Artists.empty()) {
+            track.Artists = track.Album.Artists;
         }
-        
-        if (isEpisode)
-            track.Artists = std::vector<ArtistData> { track.Album.Artists };
 
         track.ReleaseDate = track.Album.ReleaseDate;
         track.ReleaseYear = track.Album.ReleaseYear;
