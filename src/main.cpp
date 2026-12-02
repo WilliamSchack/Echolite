@@ -13,6 +13,9 @@
 #include <QtQuick/QQuickWindow>
 #include <QWKQuick/qwkquickglobal.h>
 
+//#include "NetworkRequest.h"
+#include "SpotifyAPI.h"
+
 // TODO: IMPLEMENT THIS:
 //
 // When getting a playlist, instead of fetching each track individually for its details (because we get fuck all from the playlist site),
@@ -82,11 +85,23 @@ int main(int argc, char** argv)
 
     Config::Load();
 
+    SpotifyAPI::GetPlaylist("3UV2qiny16xuXPTLxvtfcb").Print();
+
     GUIManager manager;
     QQmlApplicationEngine engine;
     QWK::registerTypes(&engine);
     engine.rootContext()->setContextProperty("_manager", &manager);
     engine.loadFromModule(APP_NAME, "Main");
+
+    // no fucking way its this easy they do the same shit as spotify
+    //NetworkRequest request;
+	//request.Url = "https://soundcloud.com/ghost_data/sets/garden-of-eyes";
+	//request.SetHeader("User-Agent", "Mozilla/5.0 (Linux x86_64; rv:149.0) Firefox/149.0");
+	//request.SetHeader("Accept", "*/*");
+	//request.SetHeader("Accept-Encoding", "gzip, deflate");
+	//request.SetHeader("Accept-Language", "en-US,en;q=0.5");
+    //NetworkResponse response = request.Get();
+    //Logger::Debug(response.Body);
 
     int output = app.exec();
 
