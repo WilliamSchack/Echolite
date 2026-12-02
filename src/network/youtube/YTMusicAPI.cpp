@@ -268,9 +268,9 @@ std::vector<YoutubeSearchResult> YTMusicAPI::Search(const std::string& query, co
 	NetworkRequest request = GetRequestAPI("search");
 	NetworkResponse response = request.Post(postData);
 
-	nlohmann::json responseJson = nlohmann::json::parse(response.Body);
+	nlohmann::json responseJson = nlohmann::json::parse(response.Body, {}, false);
 	if (!responseJson.contains("contents"))
-		return std::vector<YoutubeSearchResult>();
+		return {};
 	
 	nlohmann::json contents = responseJson["contents"]["tabbedSearchResultsRenderer"]["tabs"][0]["tabRenderer"]["content"]["sectionListRenderer"]["contents"];
 

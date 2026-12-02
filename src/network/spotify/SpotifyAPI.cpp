@@ -101,7 +101,8 @@ PlaylistTracks SpotifyAPI::GetPlaylist(const std::string& id)
             {"variables", {
                 {"uri", "spotify:playlist:" + id},
                 {"limit", PLAYLIST_REQUEST_TRACK_LIMIT},
-                {"offset", retrievedTracks}
+                {"offset", retrievedTracks},
+                {"includeEpisodeContentRatingsV2", true}
             }},
             {"operationName", "queryPlaylist"},
             {"extensions", {
@@ -130,7 +131,7 @@ PlaylistTracks SpotifyAPI::GetPlaylist(const std::string& id)
     }
 
     // Incase of any error in the loop
-    if (json.empty()) return PlaylistTracks();
+    if (json.empty()) return {};
 
     return ParsePlaylist(json);
 }
@@ -139,6 +140,7 @@ TrackData SpotifyAPI::ParseTrack(nlohmann::json json)
 {
     if (json.contains("track"))       json = json["track"];
     else if (json.contains("itemV2")) json = json["itemV2"]["data"];
+    else if (json.contains("itemV3")) return ParseTrackV3(json);
 
     bool isEpisode = json.contains("showOrAudiobook");
 
@@ -150,7 +152,6 @@ TrackData SpotifyAPI::ParseTrack(nlohmann::json json)
     track.Explicit = json["contentRating"]["label"] == "EXPLICIT";
     track.DiscNumber = json.value("discNumber", 0);
     track.TrackNumber = json.value("trackNumber", 0);
-    track.PlaylistTrackNumber = 0;
     track.SetDuration(json["duration"]["totalMilliseconds"]);
 
     // Artists
@@ -199,6 +200,77 @@ TrackData SpotifyAPI::ParseTrack(nlohmann::json json)
     return track;
 }
 
+TrackData SpotifyAPI::ParseTrackV3(nlohmann::json json)
+{
+    // These do not return the track number or disc number
+
+    json = json["itemV3"]["data"];
+    const nlohmann::json& identityTrait = json["identityTrait"];
+    const nlohmann::json& consumptionExperienceTrait = json["consumptionExperienceTrait"];
+
+    std::string type = identityTrait["type"];
+    std::string baseUrl = TRACK_URL;
+    if      (type == "Episode")   baseUrl = EPISODE_URL;
+    else if (type == "Audiobook") baseUrl = SHOW_URL;
+
+    TrackData track(EPlatform::Spotify);
+    track.Id = StringUtils::Split(json["uri"], ":").back();
+    track.Url = baseUrl + track.Id;
+    track.Name = JsonUtils::SafelyNavigate<std::string>(identityTrait, { "contentHierarchyParent", "identityTrait", "name" }, "");
+    track.Description = identityTrait.value("description", "");
+
+    // Duration
+    const nlohmann::json& durationJson = JsonUtils::SafelyNavigate(consumptionExperienceTrait, { "duration" });
+    if (!durationJson.empty()) {
+        int durationSeconds = durationJson.value("seconds", 0);
+        int durationNanoseconds = durationJson.value("nanoSeconds", 0);
+        int durationMs = durationSeconds * 1000 + durationNanoseconds / 1000000;
+        
+        track.SetDuration(durationMs);
+    }
+
+    // Explicit
+    const nlohmann::json& contentRatings = JsonUtils::SafelyNavigate(consumptionExperienceTrait, { "contentRatings" });
+    if (contentRatings.is_array()) {
+        for (std::string value : contentRatings) {
+            if (value == "CONTENT_RATING_EXPLICIT") {
+                track.Explicit = true;
+                break;
+            }
+        }
+    }
+
+    // Artists
+    const nlohmann::json& artistsJson = identityTrait["contributors"]["items"];
+    track.Artists = ParseArtists(artistsJson);
+
+    // Album
+    const nlohmann::json& albumJson = identityTrait["contentHierarchyParent"];
+
+    AlbumData album(EPlatform::Spotify);
+    album.Id = StringUtils::Split(json["uri"], ":").back();
+    album.Url = ALBUM_URL + album.Id;
+    album.Name = JsonUtils::SafelyNavigate<std::string>(albumJson, { "identityTrait", "name" }, "");
+
+    nlohmann::json publishedAtJson = JsonUtils::SafelyNavigate(albumJson, { "publishingMetadataTrait", "firstPublishedAt" });
+    if (!publishedAtJson.empty()) {
+        std::string releaseDate = publishedAtJson.value("isoString", "");
+        album.ReleaseYear = StringUtils::Split(releaseDate, "-").front();
+        album.ReleaseDate = releaseDate;
+    }
+
+    album.SetMainArtist(track.GetMainArtist());
+
+    nlohmann::json coverArtJson = JsonUtils::SafelyNavigate(json, { "visualIdentityTrait", "squareCoverImage", "image", "data", "sources" });
+    album.ImageUrl = GetLargestImageUrl(coverArtJson);
+
+    track.Album = album;
+    track.ReleaseYear = album.ReleaseYear;
+    track.ReleaseDate = album.ReleaseDate;
+
+    return track;
+}
+
 std::vector<TrackData> SpotifyAPI::ParseTracks(const nlohmann::json& json)
 {
     std::vector<TrackData> tracks;
@@ -216,7 +288,7 @@ ArtistData SpotifyAPI::ParseArtist(const nlohmann::json& json)
     ArtistData artist(EPlatform::Spotify);
     artist.Id = StringUtils::Split(json["uri"], ":").back();
     artist.Url = ARTIST_URL + artist.Id;
-    artist.Name = json["profile"]["name"];
+    artist.Name = json.contains("name") ? json["name"] : json["profile"]["name"];
 
     return artist;
 }
