@@ -60,7 +60,7 @@ inline void to_json(nlohmann::json& json, const PlaylistData& data)
 inline void PlaylistData::Print() const
 {
     nlohmann::json json = *this;
-    Logger::Info(json.dump(4));
+    Logger::Info(json.dump(4, ' ', false, nlohmann::json::error_handler_t::ignore));
 }
 
 #endif

@@ -33,7 +33,7 @@ inline nlohmann::json AlbumTracks::ToJson() const
 inline void AlbumTracks::Print() const
 {
     nlohmann::json json = *this;
-    Logger::Info(json.dump(4));
+    Logger::Info(json.dump(4, ' ', false, nlohmann::json::error_handler_t::ignore));
 }
 
 #endif

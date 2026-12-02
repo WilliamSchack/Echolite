@@ -35,7 +35,7 @@ inline nlohmann::json PlaylistTracks::ToJson() const
 inline void PlaylistTracks::Print() const
 {
     nlohmann::json json = *this;
-    Logger::Info(json.dump(4));
+    Logger::Info(json.dump(4, ' ', false, nlohmann::json::error_handler_t::ignore));
 }
 
 #endif
