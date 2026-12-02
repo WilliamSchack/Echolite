@@ -80,8 +80,15 @@ std::string JsRuntime::UpdateExecutableImpl()
 
     // Replace the current executable with the updated one
     std::filesystem::path targetPath = Paths::GetDependencyPath(GetExecutableName());
-    if (std::filesystem::exists(targetPath))
-        std::filesystem::remove(targetPath);
+    if (std::filesystem::exists(targetPath)) {
+        std::error_code ec;
+        if (!std::filesystem::remove(targetPath, ec)) {
+            std::filesystem::remove(tempPath);
+
+            Logger::Warning("Failed to update QuickJS: Could not remove the file at (" + FileUtils::PathToUtf8(targetPath) + "): " + ec.message());
+            return "Failed to remove the existing install: " + ec.message();
+        }
+    }
 
     bool fileMoved = FileUtils::MoveFile(tempPath, targetPath);
     if (!fileMoved) {

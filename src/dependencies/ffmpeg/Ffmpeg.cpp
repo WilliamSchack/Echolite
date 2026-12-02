@@ -24,7 +24,7 @@ std::string Ffmpeg::DownloadExecutableImpl(std::filesystem::path path)
     NetworkRequest appleDetailsRequest;
 	appleDetailsRequest.Url = "https://evermeet.cx/ffmpeg/info/ffmpeg/release";
     NetworkResponse appleDetailsResponse = appleDetailsRequest.Get();
-
+    
     nlohmann::json appleResponseJson = nlohmann::json::parse(appleDetailsResponse.Body);
     url = appleResponseJson["download"]["zip"]["url"];
     archiveName = "ffmpeg.zip";
@@ -89,8 +89,15 @@ std::string Ffmpeg::UpdateExecutableImpl()
 
     // Replace the current executable with the updated one
     std::filesystem::path targetPath = Paths::GetDependencyPath(GetExecutableName());
-    if (std::filesystem::exists(targetPath))
-        std::filesystem::remove(targetPath);
+    if (std::filesystem::exists(targetPath)) {
+        std::error_code ec;
+        if (!std::filesystem::remove(targetPath, ec)) {
+            std::filesystem::remove(tempPath);
+
+            Logger::Warning("Failed to update FFmpeg: Could not remove the file at (" + FileUtils::PathToUtf8(targetPath) + "): " + ec.message());
+            return "Failed to remove the existing install: " + ec.message();
+        }
+    }
 
     bool fileMoved = FileUtils::MoveFile(tempPath, targetPath);
     if (!fileMoved) {
@@ -150,7 +157,12 @@ std::string Ffmpeg::GetLatestVersionImpl()
         return "";
     }
 
-    nlohmann::json json = nlohmann::json::parse(response.Body);
+    nlohmann::json json = nlohmann::json::parse(response.Body, {}, false);
+    if (appleResponseJson.empty()) {
+        Logger::Warning("Failed to get the latest version for FFmpeg: " + response.Body);
+        return "";
+    }
+
     return json["version"];
 #else
     std::string latestTag = GitHubAPI::GetRecentTag("BtbN", "FFmpeg-Builds", 1);
