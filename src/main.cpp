@@ -13,9 +13,6 @@
 #include <QtQuick/QQuickWindow>
 #include <QWKQuick/qwkquickglobal.h>
 
-//#include "NetworkRequest.h"
-#include "SpotifyAPI.h"
-
 // TODO: IMPLEMENT THIS:
 //
 // When getting a playlist, instead of fetching each track individually for its details (because we get fuck all from the playlist site),
@@ -84,8 +81,6 @@ int main(int argc, char** argv)
     if (argsUsed) return 0;
 
     Config::Load();
-
-    SpotifyAPI::GetPlaylist("3UV2qiny16xuXPTLxvtfcb").Print();
 
     GUIManager manager;
     QQmlApplicationEngine engine;

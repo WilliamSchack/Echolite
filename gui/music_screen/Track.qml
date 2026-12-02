@@ -126,7 +126,7 @@ Rectangle {
                         // Explicit
                         Image {
                             visible: root.trackData.explicit
-                            width: parent.height - 7
+                            width: parent.height - 3
                             height: width
                             anchors.verticalCenter: parent.verticalCenter
 
