@@ -61,6 +61,16 @@ std::string JsRuntime::DownloadExecutableImpl(std::filesystem::path path)
         return "Failed to download for an unknown reason";
     }
 
+#ifndef _WIN32
+    std::error_code permEc;
+    std::filesystem::permissions(
+        path,
+        std::filesystem::perms::owner_exec | std::filesystem::perms::group_exec | std::filesystem::perms::others_exec,
+        std::filesystem::perm_options::add,
+        permEc
+    );
+#endif
+
     return "";
 }
 

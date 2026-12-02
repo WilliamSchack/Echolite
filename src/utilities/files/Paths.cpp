@@ -164,3 +164,14 @@ std::filesystem::path Paths::GetDependencyPath(const std::filesystem::path& rela
     return GetDataDir() / relativePath;
 #endif
 }
+
+std::filesystem::path Paths::GetBundledDependencyPath(const std::filesystem::path& relativePath)
+{
+#ifdef _WIN32
+    return GetExecutablePath().parent_path() / relativePath;
+#elif __APPLE__
+    return GetExecutablePath().parent_path().parent_path() / "Resources" / "deps" / relativePath;
+#else
+    return GetExecutablePath().parent_path() / relativePath;
+#endif
+}

@@ -140,9 +140,10 @@ bool DownloadManager::RequestDownload(const std::string& url, const std::string&
 void DownloadManager::StartDownload(const std::string& url, const std::string& directory)
 {
     std::string directoryValidated = FileUtils::ValidateDirectory(directory);
-    if (!std::filesystem::exists(FileUtils::PathFromUtf8(directoryValidated))) {
+    std::string accessError;
+    if (!FileUtils::CheckDirectoryAccess(FileUtils::PathFromUtf8(directoryValidated), accessError)) {
         DownloadFailedToStartEvent event;
-        event.Reason = "The chosen directory is invalid";
+        event.Reason = accessError;
         _events.Send(event);
         _downloading = false;
         return;

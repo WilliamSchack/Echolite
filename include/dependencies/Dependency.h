@@ -28,19 +28,43 @@ class Dependency
 
         static bool IsManaged()
         {
+            std::error_code ec;
             std::filesystem::path relativePath = Paths::GetDependencyPath(GetExecutableName());
-            return std::filesystem::exists(relativePath);
+            if (std::filesystem::exists(relativePath, ec))
+                return true;
+
+            ec.clear();
+            std::filesystem::path bundledPath = Paths::GetBundledDependencyPath(GetExecutableName());
+            return std::filesystem::exists(bundledPath, ec);
         }
 
         // Returns the error if any, returns an empty string otherwise
         static std::string DownloadExecutable()
         {
             // If its downloaded already, dont download again
+            std::error_code ec;
             std::filesystem::path relativePath = Paths::GetDependencyPath(GetExecutableName());
-            if (std::filesystem::exists(relativePath))
+            if (std::filesystem::exists(relativePath, ec))
                 return "Dependency already exists";
 
+            if (!relativePath.parent_path().empty())
+                std::filesystem::create_directories(relativePath.parent_path(), ec);
+
             return Derived::DownloadExecutableImpl(relativePath);
+        }
+
+        // Downloads directly into the bundled dependency path inside the app package
+        static std::string DownloadBundledExecutable()
+        {
+            std::error_code ec;
+            std::filesystem::path bundledPath = Paths::GetBundledDependencyPath(GetExecutableName());
+            if (std::filesystem::exists(bundledPath, ec))
+                return "";
+
+            if (!bundledPath.parent_path().empty())
+                std::filesystem::create_directories(bundledPath.parent_path(), ec);
+
+            return Derived::DownloadExecutableImpl(bundledPath);
         }
 
         // Returns the error if any, returns an empty string otherwise
@@ -55,10 +79,18 @@ class Dependency
 
         static std::filesystem::path GetPath()
         {
-            // Check relative path
+            std::error_code ec;
+
+            // Check user-managed / updated path first so updates override bundled copies
             std::filesystem::path relativePath = Paths::GetDependencyPath(GetExecutableName());
-            if (std::filesystem::exists(relativePath))
+            if (std::filesystem::exists(relativePath, ec))
                 return relativePath;
+
+            // Check bundled path inside the application package
+            ec.clear();
+            std::filesystem::path bundledPath = Paths::GetBundledDependencyPath(GetExecutableName());
+            if (std::filesystem::exists(bundledPath, ec))
+                return bundledPath;
             
             // Check system
             std::optional<std::filesystem::path> installedPath = ExternalProcess::FindInstalledPath(GetFileName());

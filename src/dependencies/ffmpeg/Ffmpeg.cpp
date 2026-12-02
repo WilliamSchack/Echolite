@@ -20,20 +20,27 @@ std::string Ffmpeg::DownloadExecutableImpl(std::filesystem::path path)
     url += archiveName + ".zip";
     pathInArchive = archiveName + "/bin/ffmpeg.exe";
 #elif __APPLE__
-    // Get download url from details json
-    NetworkRequest appleDetailsRequest;
-	appleDetailsRequest.Url = "https://evermeet.cx/ffmpeg/info/ffmpeg/release";
-    NetworkResponse appleDetailsResponse = appleDetailsRequest.Get();
+    #if defined(IS_ARM_CPU) || defined(__aarch64__) || defined(__arm64__)
+        // Native Apple Silicon static FFmpeg build (avoids requiring Rosetta 2)
+        url = "https://github.com/Tyrrrz/FFmpegBin/releases/latest/download/ffmpeg-osx-arm64.zip";
+        archiveName = "ffmpeg-osx-arm64.zip";
+        pathInArchive = "ffmpeg";
+    #else
+        // Get download url from details json (Intel x86_64)
+        NetworkRequest appleDetailsRequest;
+        appleDetailsRequest.Url = "https://evermeet.cx/ffmpeg/info/ffmpeg/release";
+        NetworkResponse appleDetailsResponse = appleDetailsRequest.Get();
 
-    try {
-        nlohmann::json appleResponseJson = nlohmann::json::parse(appleDetailsResponse.Body);
-        url = appleResponseJson["download"]["zip"]["url"];
-    } catch (const std::exception& e) {
-        Logger::Warning("Failed to parse FFmpeg release info: " + std::string(e.what()));
-        return "Failed to parse FFmpeg release information";
-    }
-    archiveName = "ffmpeg.zip";
-    pathInArchive = "ffmpeg";
+        try {
+            nlohmann::json appleResponseJson = nlohmann::json::parse(appleDetailsResponse.Body);
+            url = appleResponseJson["download"]["zip"]["url"];
+        } catch (const std::exception& e) {
+            Logger::Warning("Failed to parse FFmpeg release info: " + std::string(e.what()));
+            return "Failed to parse FFmpeg release information";
+        }
+        archiveName = "ffmpeg.zip";
+        pathInArchive = "ffmpeg";
+    #endif
 #else
     url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/";
     archiveName = "ffmpeg-master-latest-linux";
@@ -74,6 +81,16 @@ std::string Ffmpeg::DownloadExecutableImpl(std::filesystem::path path)
     if (!std::filesystem::exists(path, ec)) {
         return "Failed to download for an unknown reason";
     }
+
+#ifndef _WIN32
+    std::error_code permEc;
+    std::filesystem::permissions(
+        path,
+        std::filesystem::perms::owner_exec | std::filesystem::perms::group_exec | std::filesystem::perms::others_exec,
+        std::filesystem::perm_options::add,
+        permEc
+    );
+#endif
 
     return "";
 }
@@ -139,7 +156,7 @@ std::string Ffmpeg::GetVersionImpl()
 
 #ifdef __APPLE__
     std::smatch matches;
-    if (!std::regex_search(output, matches, std::regex(R"(version\s(\d+\.\d+\.\d+))")))
+    if (!std::regex_search(output, matches, std::regex(R"(version\s(\d+\.\d+(?:\.\d+)?))")))
         return "";
 
     return matches[1];
@@ -159,22 +176,26 @@ std::string Ffmpeg::GetVersionImpl()
 std::string Ffmpeg::GetLatestVersionImpl()
 {
 #ifdef __APPLE__
-    NetworkRequest request;
-	request.Url = "https://evermeet.cx/ffmpeg/info/ffmpeg/release";
-    NetworkResponse response = request.Get();
+    #if defined(IS_ARM_CPU) || defined(__aarch64__) || defined(__arm64__)
+        return GitHubAPI::GetLatestTag("Tyrrrz", "FFmpegBin");
+    #else
+        NetworkRequest request;
+        request.Url = "https://evermeet.cx/ffmpeg/info/ffmpeg/release";
+        NetworkResponse response = request.Get();
 
-    if (response.CurlCode != CURLE_OK) {
-        Logger::Warning("Failed to get the latest version for FFmpeg: " + std::string(curl_easy_strerror(response.CurlCode)));
-        return "";
-    }
+        if (response.CurlCode != CURLE_OK) {
+            Logger::Warning("Failed to get the latest version for FFmpeg: " + std::string(curl_easy_strerror(response.CurlCode)));
+            return "";
+        }
 
-    try {
-        nlohmann::json json = nlohmann::json::parse(response.Body);
-        return (json.contains("version") && json["version"].is_string()) ? json["version"].get<std::string>() : "";
-    } catch (const std::exception& e) {
-        Logger::Warning("Failed to parse latest FFmpeg version: " + std::string(e.what()));
-        return "";
-    }
+        try {
+            nlohmann::json json = nlohmann::json::parse(response.Body);
+            return (json.contains("version") && json["version"].is_string()) ? json["version"].get<std::string>() : "";
+        } catch (const std::exception& e) {
+            Logger::Warning("Failed to parse latest FFmpeg version: " + std::string(e.what()));
+            return "";
+        }
+    #endif
 #else
     std::string latestTag = GitHubAPI::GetRecentTag("BtbN", "FFmpeg-Builds", 1);
 
@@ -304,8 +325,14 @@ FfmpegAudioDetails Ffmpeg::GetAudioDetails(const std::filesystem::path& filePath
 
 std::filesystem::path Ffmpeg::Convert(const std::filesystem::path& filePath, const EExtension& newExtension, const bool& deleteOriginal, std::function<void(float)> progressCallback)
 {
-    if (!std::filesystem::exists(filePath))
+    std::error_code ec;
+    if (!std::filesystem::exists(filePath, ec))
         return "";
+
+    if (GetPath().empty()) {
+        Logger::Warning("FFmpeg is not installed, cannot convert " + FileUtils::PathToUtf8(filePath));
+        return "";
+    }
 
     // Get the new path and details
     std::unique_ptr<ICodec> targetCodec = CodecFactory::Create(newExtension);
@@ -339,8 +366,18 @@ std::filesystem::path Ffmpeg::Convert(const std::filesystem::path& filePath, con
 
     Execute(audioDetails, args, progressCallback);
 
-    if (deleteOriginal)
-        std::filesystem::remove(filePath);
+    ec.clear();
+    if (!std::filesystem::exists(newPath, ec) || std::filesystem::file_size(newPath, ec) == 0) {
+        Logger::Warning("FFmpeg failed to convert " + FileUtils::PathToUtf8(filePath) + " to " + FileUtils::PathToUtf8(newPath));
+        std::error_code cleanupEc;
+        std::filesystem::remove(newPath, cleanupEc);
+        return "";
+    }
+
+    if (deleteOriginal) {
+        std::error_code removeEc;
+        std::filesystem::remove(filePath, removeEc);
+    }
 
     return newPath;
 }
@@ -394,11 +431,18 @@ bool Ffmpeg::Normalise(const std::filesystem::path& filePath, const std::functio
     Execute(audioDetails, args, progressCallback);
 
     // Rename back to original
-    if (!std::filesystem::exists(tempPath))
+    std::error_code ec;
+    if (!std::filesystem::exists(tempPath, ec) || std::filesystem::file_size(tempPath, ec) == 0) {
+        std::error_code cleanupEc;
+        std::filesystem::remove(tempPath, cleanupEc);
         return false;
+    }
 
-    std::filesystem::remove(filePath);
-    std::filesystem::rename(tempPath, filePath);
+    if (!FileUtils::MoveFile(tempPath, filePath)) {
+        std::error_code cleanupEc;
+        std::filesystem::remove(tempPath, cleanupEc);
+        return false;
+    }
 
     return true;
 }
@@ -455,11 +499,18 @@ bool Ffmpeg::SetBitrate(const std::filesystem::path& filePath, const unsigned in
     Execute(audioDetails, args, progressCallback);
 
     // Rename back to original
-    if (!std::filesystem::exists(tempPath))
+    std::error_code ec;
+    if (!std::filesystem::exists(tempPath, ec) || std::filesystem::file_size(tempPath, ec) == 0) {
+        std::error_code cleanupEc;
+        std::filesystem::remove(tempPath, cleanupEc);
         return false;
+    }
 
-    std::filesystem::remove(filePath);
-    std::filesystem::rename(tempPath, filePath);
+    if (!FileUtils::MoveFile(tempPath, filePath)) {
+        std::error_code cleanupEc;
+        std::filesystem::remove(tempPath, cleanupEc);
+        return false;
+    }
 
     return true;
 }

@@ -38,6 +38,12 @@ void AddTracksPopup::FolderButtonClicked()
         return;
     
     SetFolderInputText(folder);
+
+    std::string validated = FileUtils::ValidateDirectory(folder.toStdString());
+    std::string accessError;
+    if (!FileUtils::CheckDirectoryAccess(FileUtils::PathFromUtf8(validated), accessError)) {
+        SetError(accessError);
+    }
 }
 
 void AddTracksPopup::DownloadButtonClicked()

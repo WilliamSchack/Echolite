@@ -1,5 +1,8 @@
 #include "FileUtils.h"
 
+#include <chrono>
+#include <fstream>
+
 std::string FileUtils::ValidateFileName(const std::string& fileName)
 {
     std::string copiedString = fileName;
@@ -112,6 +115,105 @@ bool FileUtils::MoveFile(const std::filesystem::path& fromPath, const std::files
         Logger::Warning("Copied file to " + PathToUtf8(toPath) + " but failed to remove source " + PathToUtf8(fromPath) + ": " + ec.message());
     }
 
+    return true;
+}
+
+bool FileUtils::CheckDirectoryAccess(const std::filesystem::path& directory, std::string& errorMessage)
+{
+    auto formatPermissionError = [&](const std::string& detail) -> std::string {
+        std::string dirDisplay = PathToUtf8(directory);
+#ifdef __APPLE__
+        std::string msg = "Echolite does not have permission to access "" + dirDisplay + "".";
+        if (!detail.empty())
+            msg += " (" + detail + ")";
+        msg += "
+
+To fix this on macOS:
+";
+        msg += "1. Open System Settings > Privacy & Security > Files & Folders.
+";
+        msg += "2. Find Echolite and enable access for this folder (such as Desktop, Documents, Downloads, or Removable Volumes).
+";
+        msg += "3. If Echolite is not listed or access is still blocked, go to Privacy & Security > Full Disk Access, click "+", add Echolite from Applications, and restart Echolite.
+
+";
+        msg += "Alternatively, choose a different folder such as your Music folder (~/Music).";
+        return msg;
+#else
+        std::string msg = "Echolite does not have permission to write to "" + dirDisplay + "".";
+        if (!detail.empty())
+            msg += " (" + detail + ")";
+        msg += " Please choose a different save folder or check folder permissions.";
+        return msg;
+#endif
+    };
+
+    if (directory.empty()) {
+        errorMessage = "Please select a valid save folder";
+        return false;
+    }
+
+    std::error_code ec;
+    bool exists = std::filesystem::exists(directory, ec);
+    if (ec) {
+        if (ec == std::errc::permission_denied || ec == std::errc::operation_not_permitted) {
+            errorMessage = formatPermissionError(ec.message());
+        } else {
+            errorMessage = "Could not access the chosen directory (" + ec.message() + ")";
+        }
+        return false;
+    }
+
+    if (!exists) {
+        errorMessage = "The chosen directory does not exist";
+        return false;
+    }
+
+    bool isDir = std::filesystem::is_directory(directory, ec);
+    if (ec || !isDir) {
+        if (ec == std::errc::permission_denied || ec == std::errc::operation_not_permitted) {
+            errorMessage = formatPermissionError(ec.message());
+        } else {
+            errorMessage = "The chosen path is not a folder";
+        }
+        return false;
+    }
+
+    // Check read access (on macOS, triggers the TCC folder permission prompt if not yet granted)
+    ec.clear();
+    std::filesystem::directory_iterator dirIter(directory, ec);
+    (void)dirIter;
+    if (ec) {
+        if (ec == std::errc::permission_denied || ec == std::errc::operation_not_permitted) {
+            errorMessage = formatPermissionError(ec.message());
+        } else {
+            errorMessage = "Could not read the chosen directory (" + ec.message() + ")";
+        }
+        return false;
+    }
+
+    // Check write access with a tiny temporary probe file
+    auto nowNs = std::chrono::steady_clock::now().time_since_epoch().count();
+    std::filesystem::path probePath = directory / (".echolite_access_check_" + std::to_string(nowNs));
+    {
+        std::ofstream probeFile(probePath, std::ios::binary | std::ios::trunc);
+        if (!probeFile.is_open()) {
+            errorMessage = formatPermissionError("write access denied");
+            return false;
+        }
+        probeFile << "ok";
+        probeFile.flush();
+        if (!probeFile.good()) {
+            probeFile.close();
+            std::error_code cleanupEc;
+            std::filesystem::remove(probePath, cleanupEc);
+            errorMessage = formatPermissionError("write access failed");
+            return false;
+        }
+    }
+
+    std::error_code cleanupEc;
+    std::filesystem::remove(probePath, cleanupEc);
     return true;
 }
 

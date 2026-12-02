@@ -154,7 +154,24 @@ jobs:
       # Download dependencies
       - name: Download Dependencies (Windows)
         if: runner.os == 'Windows'
-        run: ./build/out/Release/Echolite.exe download-deps
+        run: ./build/out/Release/Echolite.exe download-deps --bundled
+
+      - name: Download Dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          ./build/out/Release/usr/bin/Echolite download-deps --bundled
+          ls -la build/out/Release/usr/bin/
+          ./build/out/Release/usr/bin/ffmpeg -version | head -n 1
+          ./build/out/Release/usr/bin/yt-dlp --version
+
+      - name: Download Dependencies (MacOS)
+        if: runner.os == 'macOS'
+        run: |
+          ./build/out/Release/Echolite.app/Contents/MacOS/Echolite download-deps --bundled
+          DEPS="build/out/Release/Echolite.app/Contents/Resources/deps"
+          ls -la "$DEPS"
+          "$DEPS/ffmpeg" -version | head -n 1
+          "$DEPS/yt-dlp" --version
 
       # Package (Also debugging for now)
       - name: Package (Linux - AppImage, tar.gz)
@@ -178,10 +195,18 @@ jobs:
         run: |
           APP="build/out/Release/Echolite.app"
 
-          # Sign inside-out: dylibs/plugins -> nested helper apps (e.g. QtWebEngineProcess) -> frameworks -> main app bundle
+          # Sign inside-out: dylibs/plugins -> bundled Mach-O deps -> nested helper apps -> frameworks -> main app bundle
           find "$APP/Contents" -type f \( -name "*.dylib" -o -name "*.so" \) -print0 | while IFS= read -r -d '' file; do
             codesign --force --sign - "$file"
           done
+
+          if [ -d "$APP/Contents/Resources/deps" ]; then
+            find "$APP/Contents/Resources/deps" -type f -print0 | while IFS= read -r -d '' dep; do
+              if file "$dep" | grep -q "Mach-O"; then
+                codesign --verify "$dep" >/dev/null 2>&1 || codesign --force --sign - "$dep"
+              fi
+            done
+          fi
 
           find "$APP/Contents" -type d -name "*.app" -print0 | while IFS= read -r -d '' helper; do
             codesign --force --sign - "$helper"
@@ -195,6 +220,8 @@ jobs:
 
           codesign --force --sign - "$APP"
           codesign --verify --deep --strict --verbose=2 "$APP"
+          "$APP/Contents/Resources/deps/ffmpeg" -version | head -n 1
+          "$APP/Contents/Resources/deps/yt-dlp" --version
 
       - name: Package (MacOS - dmg)
         if: runner.os == 'macOS'

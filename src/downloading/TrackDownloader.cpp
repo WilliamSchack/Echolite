@@ -181,8 +181,14 @@ DownloadResult TrackDownloader::DownloadTrack(const TrackData& track, const EPla
         return result;
     }
 
-    if (targetCodec->GetExtension() != downloadedCodec->GetExtension())
+    if (targetCodec->GetExtension() != downloadedCodec->GetExtension()) {
         tempDownloadPath = Ffmpeg::Convert(tempDownloadPath, targetCodec->GetExtension());
+        std::error_code convertEc;
+        if (tempDownloadPath.empty() || !std::filesystem::exists(tempDownloadPath, convertEc)) {
+            result.FailReason = "Failed to convert track with FFmpeg (check Info > Updates to verify FFmpeg)";
+            return result;
+        }
+    }
 
     // == Normalise
     float progressStartPercentage = 0.7;
@@ -283,11 +289,23 @@ DownloadResult TrackDownloader::DownloadTrack(const TrackData& track, const EPla
     metadata.Close();
 
     // == Move to target path
-    if (Config::Overwrite && std::filesystem::exists(targetDownloadPath))
-        std::filesystem::remove(targetDownloadPath);
+    std::error_code fsEc;
+    if (Config::Overwrite && std::filesystem::exists(targetDownloadPath, fsEc)) {
+        std::filesystem::remove(targetDownloadPath, fsEc);
+        if (fsEc) {
+            result.FailReason = "Could not overwrite existing file (" + fsEc.message() + ")";
+            return result;
+        }
+    }
     
-    if (!std::filesystem::is_directory(targetFolder))
-        std::filesystem::create_directories(targetFolder);
+    fsEc.clear();
+    if (!std::filesystem::is_directory(targetFolder, fsEc)) {
+        std::filesystem::create_directories(targetFolder, fsEc);
+        if (fsEc) {
+            result.FailReason = "Could not create target folder (" + fsEc.message() + ")";
+            return result;
+        }
+    }
 
     bool fileMoved = FileUtils::MoveFile(tempDownloadPath, targetDownloadPath);
     if (!fileMoved) {

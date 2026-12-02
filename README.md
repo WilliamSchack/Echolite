@@ -24,17 +24,18 @@ Echolite is an app that allows you to easily download songs from multiple platfo
 
 ## Download
 
-| Platform              | Download Link                                                                                                                                                                                                                                                                |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Windows               | [`Echolite-Windows-x64-Installer.exe`](https://github.com/WilliamSchack/Echolite/releases/latest/download/Echolite-Windows-x64-Installer.exe)<br>[`Echolite-Windows-x64.zip`](https://github.com/WilliamSchack/Echolite/releases/latest/download/Echolite-Windows-x64.zip)   |
-| Linux (x86_64)        | [`Echolite-Linux-x86_64.AppImage`](https://github.com/WilliamSchack/Echolite/releases/latest/download/Echolite-Linux-x86_64.AppImage)<br>[`Echolite-Linux-x86_64.tar.gz`](https://github.com/WilliamSchack/Echolite/releases/latest/download/Echolite-Linux-x86_64.tar.gz)   |
-| Linux (aarch64)       | [`Echolite-Linux-x86_64.AppImage`](https://github.com/WilliamSchack/Echolite/releases/latest/download/Echolite-Linux-aarch64.AppImage)<br>[`Echolite-Linux-x86_64.tar.gz`](https://github.com/WilliamSchack/Echolite/releases/latest/download/Echolite-Linux-aarch64.tar.gz) |
-| MacOS (Apple Silicon) | [`Echolite-MacOS-arm64.dmg`](https://github.com/WilliamSchack/Echolite/releases/latest/download/Echolite-MacOS-arm64.dmg)                                                                                                                                                    |
-| MacOS (Intel)         | [`Echolite-MacOS-x86_64.dmg`](https://github.com/WilliamSchack/Echolite/releases/latest/download/Echolite-MacOS-x86_64.dmg)                                                                                                                                                  |
+| Platform              | Download Link                                                                                                                                                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Windows (x64)         | [`Echolite-Windows-x64-Installer.exe`](https://github.com/tylerchambliss/Echolite/releases/latest/download/Echolite-Windows-x64-Installer.exe)<br>[`Echolite-Windows-x64.zip`](https://github.com/tylerchambliss/Echolite/releases/latest/download/Echolite-Windows-x64.zip)   |
+| Windows (ARM64)       | [`Echolite-Windows-arm64-Installer.exe`](https://github.com/tylerchambliss/Echolite/releases/latest/download/Echolite-Windows-arm64-Installer.exe)<br>[`Echolite-Windows-arm64.zip`](https://github.com/tylerchambliss/Echolite/releases/latest/download/Echolite-Windows-arm64.zip) |
+| Linux (x86_64)        | [`Echolite-Linux-x86_64.AppImage`](https://github.com/tylerchambliss/Echolite/releases/latest/download/Echolite-Linux-x86_64.AppImage)<br>[`Echolite-Linux-x86_64.tar.gz`](https://github.com/tylerchambliss/Echolite/releases/latest/download/Echolite-Linux-x86_64.tar.gz)   |
+| Linux (aarch64)       | [`Echolite-Linux-aarch64.AppImage`](https://github.com/tylerchambliss/Echolite/releases/latest/download/Echolite-Linux-aarch64.AppImage)<br>[`Echolite-Linux-aarch64.tar.gz`](https://github.com/tylerchambliss/Echolite/releases/latest/download/Echolite-Linux-aarch64.tar.gz) |
+| MacOS (Apple Silicon) | [`Echolite-MacOS-arm64.dmg`](https://github.com/tylerchambliss/Echolite/releases/latest/download/Echolite-MacOS-arm64.dmg)                                                                                                                                                    |
+| MacOS (Intel)         | [`Echolite-MacOS-x86_64.dmg`](https://github.com/tylerchambliss/Echolite/releases/latest/download/Echolite-MacOS-x86_64.dmg)                                                                                                                                                  |
 
 
 > [!NOTE]
-> Linux & MacOS builds **do not come packaged with the dependencies**. The app will detect system installed dependencies and use those, but if you do not have any installed, you can go to the Info Screen, then the Updates tab and download any that are not installed
+> All platform builds (Windows, macOS, and Linux) come **pre-bundled with FFmpeg, yt-dlp, and QuickJS** so they work out of the box. You can still update any dependency at any time from **Info ? Updates**.
 
 <details>
 <summary><b> MacOS "Echolite is damaged and can't be opened" </b></summary>

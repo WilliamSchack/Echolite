@@ -33,10 +33,12 @@ std::string Ytdlp::DownloadExecutableImpl(std::filesystem::path path)
 
 #ifndef _WIN32
     // Make it executable
+    std::error_code permEc;
     std::filesystem::permissions(
         path,
         std::filesystem::perms::owner_exec | std::filesystem::perms::group_exec | std::filesystem::perms::others_exec,
-        std::filesystem::perm_options::add
+        std::filesystem::perm_options::add,
+        permEc
     );
 #endif
 
@@ -49,6 +51,16 @@ std::string Ytdlp::UpdateExecutableImpl()
     if (path.empty()) {
         Logger::Warning("Failed to update yt-dlp: Could not get the executable path");
         return "Could not get the executable path";
+    }
+
+    // If running from a read-only bundled binary (e.g. macOS .app or Linux AppImage),
+    // download the updated copy into the writable user dependency directory instead of running -U in place.
+    std::filesystem::path writablePath = Paths::GetDependencyPath(GetExecutableName());
+    std::error_code ec;
+    if (path != writablePath && !std::filesystem::exists(writablePath, ec)) {
+        if (!writablePath.parent_path().empty())
+            std::filesystem::create_directories(writablePath.parent_path(), ec);
+        return DownloadExecutableImpl(writablePath);
     }
 
     ExternalProcess process(path);

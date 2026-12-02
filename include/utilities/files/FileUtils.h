@@ -33,6 +33,7 @@ class FileUtils
         static std::string EncodePath(const std::filesystem::path& path);
 
         static bool MoveFile(const std::filesystem::path& fromPath, const std::filesystem::path& toPath);
+        static bool CheckDirectoryAccess(const std::filesystem::path& directory, std::string& errorMessage);
 
         static FILE* OpenFile(const std::filesystem::path& path, const std::string& mode);
 

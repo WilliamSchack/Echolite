@@ -20,6 +20,7 @@ class Paths
         static std::filesystem::path FindExistingTrackImagePath(const TrackData& track);
         static std::filesystem::path GetExecutablePath();
         static std::filesystem::path GetDependencyPath(const std::filesystem::path& relativePath);
+        static std::filesystem::path GetBundledDependencyPath(const std::filesystem::path& relativePath);
     private:
         static inline const std::string CACHE_FOLDER_NAME = "Cache";
         static inline const std::string DOWNLOADS_FOLDER_NAME = "Downloads";

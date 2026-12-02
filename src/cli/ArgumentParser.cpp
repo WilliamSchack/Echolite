@@ -8,35 +8,52 @@ bool ArgumentParser::ParseBeforeGUI(int argc, char** argv)
 
     std::string command = argv[1];
 
-    if (command == "download-deps" && argc == 2) {
+    if (command == "download-deps" && (argc == 2 || (argc == 3 && std::string(argv[2]) == "--bundled"))) {
+        bool bundled = (argc == 3);
+        bool anyFailed = false;
+
         Logger::Info("Downloading ffmpeg...");
-        if (!Ffmpeg::DownloadExecutable().empty()) {
-            if (Ffmpeg::IsManaged())
+        std::string ffmpegErr = bundled ? Ffmpeg::DownloadBundledExecutable() : Ffmpeg::DownloadExecutable();
+        if (!ffmpegErr.empty()) {
+            if (!bundled && Ffmpeg::IsManaged())
                 Logger::Info("ffmpeg is already downloaded");
-            else
-                Logger::Warning("Failed to download ffmpeg");
+            else {
+                Logger::Warning("Failed to download ffmpeg: " + ffmpegErr);
+                anyFailed = true;
+            }
         } else {
             Logger::Info("Successfully downloaded ffmpeg");
         }
 
         Logger::Info("Downloading yt-dlp...");
-        if (!Ytdlp::DownloadExecutable().empty()) {
-            if (Ytdlp::IsManaged())
+        std::string ytdlpErr = bundled ? Ytdlp::DownloadBundledExecutable() : Ytdlp::DownloadExecutable();
+        if (!ytdlpErr.empty()) {
+            if (!bundled && Ytdlp::IsManaged())
                 Logger::Info("yt-dlp is already downloaded");
-            else
-                Logger::Warning("Failed to download yt-dlp");
+            else {
+                Logger::Warning("Failed to download yt-dlp: " + ytdlpErr);
+                anyFailed = true;
+            }
         } else {
             Logger::Info("Successfully downloaded yt-dlp");
         }
 
         Logger::Info("Downloading quickjs...");
-        if (!JsRuntime::DownloadExecutable().empty()) {
-            if (JsRuntime::IsManaged())
+        std::string qjsErr = bundled ? JsRuntime::DownloadBundledExecutable() : JsRuntime::DownloadExecutable();
+        if (!qjsErr.empty()) {
+            if (!bundled && JsRuntime::IsManaged())
                 Logger::Info("quickjs is already downloaded");
-            else
-                Logger::Warning("Failed to download quickjs");
+            else {
+                Logger::Warning("Failed to download quickjs: " + qjsErr);
+                anyFailed = true;
+            }
         } else {
             Logger::Info("Successfully downloaded quickjs");
+        }
+
+        if (bundled && anyFailed) {
+            Logger::Flush();
+            std::exit(1);
         }
 
         return true;
