@@ -14,7 +14,7 @@ Item {
 
         onClicked: Qt.openUrlExternally("https://ko-fi.com/williamschack")
 
-        Accessible.name: "Support Development"
+        Accessible.name: "Support Original Creator"
 
         RowLayout {
             anchors.fill: parent
@@ -39,14 +39,14 @@ Item {
                 spacing: 0
 
                 Text {
-                    text: "Support Development"
+                    text: "Support Creator"
                     color: "white"
                     font.pixelSize: 16
                     font.bold: true
                 }
 
                 Text {
-                    text: "Thank you!"
+                    text: "William Schack (Ko-fi)"
                     color: "white"
                     font.pixelSize: 12
                     font.italic: true

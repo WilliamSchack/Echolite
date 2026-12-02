@@ -176,8 +176,8 @@ Rectangle {
 
                     onClicked: {
                         const dialog = messageDialogComponent.createObject(root, {
-                            title: "Support Development",
-                            text: "Thanks for using my app! Echolite is made by a single developer and donations make it possible for me to continue updating it\n\nWould you like to donate and support development? Even the smallest amount goes a long way :)",
+                            title: "Support Original Creator",
+                            text: "This is a community fork of Echolite, originally created by William Schack. Donations help support his work on Echolite.\n\nWould you like to donate to Echolite's original creator (William Schack) on Ko-fi?",
                             standardButtons: Dialog.Yes | Dialog.No
                         })
 

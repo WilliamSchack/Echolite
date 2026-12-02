@@ -42,7 +42,7 @@ ColumnLayout {
         MarkdownText {
             width: parent.width
 
-            text: "If you want to support development, you can [donate on my Ko-fi](https://ko-fi.com/williamschack) :)"
+            text: "This is a community fork of Echolite. To support Echolite's original creator (William Schack), you can [donate on his Ko-fi](https://ko-fi.com/williamschack) :)"
             font.pixelSize: 16
             horizontalAlignment: Text.AlignHCenter
         }
