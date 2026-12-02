@@ -21,7 +21,7 @@ UpdatesScreenGUI::UpdatesScreenGUI(QObject* parent) : QObject(parent)
             return VersionManager::IsUpdateAvailable(true);
         },
         []() -> std::string {
-            QDesktopServices::openUrl(QUrl("https://github.com/WilliamSchack/Echolite/releases/latest"));
+            QDesktopServices::openUrl(QUrl("https://github.com/tylerchambliss/Echolite/releases/latest"));
 
             std::string message = "The latest release has opened in your web browser. Download the app again to update";
 #ifdef _WIN32
@@ -238,7 +238,7 @@ void UpdatesScreenGUI::SourceButtonClicked()
 {
     switch (_selectedDependencyType) {
         case DependencyInfo::EDependency::Echolite:
-            QDesktopServices::openUrl(QUrl("https://echolite.app/"));
+            QDesktopServices::openUrl(QUrl("https://github.com/tylerchambliss/Echolite"));
             break;
         case DependencyInfo::EDependency::Ffmpeg:
             QDesktopServices::openUrl(QUrl("https://ffmpeg.org"));
