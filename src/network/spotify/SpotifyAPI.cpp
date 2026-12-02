@@ -153,8 +153,6 @@ TrackData SpotifyAPI::ParseTrack(nlohmann::json json)
 {
     // New playlists contain both itemV2 & itemV3, prefer itemV2 as it has more data
 
-    Logger::Debug(json.dump());
-
     if (json.contains("track"))       json = json["track"];
     else if (json.contains("itemV2")) json = json["itemV2"]["data"];
     else if (json.contains("itemV3")) return ParseTrackV3(json);
@@ -172,7 +170,6 @@ TrackData SpotifyAPI::ParseTrack(nlohmann::json json)
     track.Url = baseUrl + track.Id;
     track.Name = json["name"];
     track.Description = json.value("description", "");
-    track.Explicit = json["contentRating"]["label"] == "EXPLICIT";
     track.DiscNumber = json.value("discNumber", 0);
     track.TrackNumber = json.value("trackNumber", 0);
 
@@ -188,6 +185,22 @@ TrackData SpotifyAPI::ParseTrack(nlohmann::json json)
         durationJson = json["audiobookDuration"];
 
     track.SetDuration(durationJson["totalMilliseconds"]);
+
+    // Explicit
+    nlohmann::json contentRatings = {};
+    if (json.contains("contentRatingsV2"))     contentRatings = json["contentRatingsV2"];
+    else if (json.contains("contentRatingV2")) contentRatings = json["contentRatingV2"];
+
+    if (!contentRatings.empty()) {
+        for (std::string value : contentRatings["labels"]) {
+            if (value == "EXPLICIT") {
+                track.Explicit = true;
+                break;
+            }
+        }
+    } else if (json.contains("contentRating")) {
+        track.Explicit = json["contentRating"]["label"] == "EXPLICIT";
+    }
 
     // Artists
     if (json.contains("firstArtist")) {
