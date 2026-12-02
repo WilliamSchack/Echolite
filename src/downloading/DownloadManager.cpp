@@ -117,7 +117,21 @@ bool DownloadManager::RequestDownload(const std::string& url, const std::string&
     CleanupThreads();
 
     _creatorThread = std::thread([this, url, directory]() {
-        StartDownload(url, directory);
+        try {
+            StartDownload(url, directory);
+        } catch (const std::exception& e) {
+            Logger::Error("Unhandled exception in StartDownload: " + std::string(e.what()));
+            DownloadFailedToStartEvent event;
+            event.Reason = "Unexpected error: " + std::string(e.what());
+            _events.Send(event);
+            _downloading = false;
+        } catch (...) {
+            Logger::Error("Unknown unhandled exception in StartDownload");
+            DownloadFailedToStartEvent event;
+            event.Reason = "An unexpected error occurred while starting the download";
+            _events.Send(event);
+            _downloading = false;
+        }
     });
 
     return true;

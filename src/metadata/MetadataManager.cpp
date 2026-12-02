@@ -570,7 +570,15 @@ int MetadataManager::GetIntField(const EMetadataTag& tag) const
         return item.toInt();
     }
 
-    return std::stoi(GetStringField(tag));
+    std::string field = GetStringField(tag);
+    if (field.empty())
+        return 0;
+
+    try {
+        return std::stoi(field);
+    } catch (...) {
+        return 0;
+    }
 }
 
 void MetadataManager::Close()

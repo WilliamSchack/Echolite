@@ -3,19 +3,24 @@
 
 #include <QtWebEngineCore>
 
+#include <mutex>
+#include <string>
+
 class SpotifyAuthInterceptor : public QWebEngineUrlRequestInterceptor
 {
     Q_OBJECT
 
     public:
-        std::string Authorization = "";
-        std::string ClientToken = "";
-        std::string MobileJsUrl = "";
-        bool FoundAll = false;
-    public:
+        bool CopyValues(std::string& authorization, std::string& clientToken, std::string& mobileJsUrl);
         void interceptRequest(QWebEngineUrlRequestInfo &info) override;
     signals:
         void ValuesRetrieved();
+    private:
+        std::mutex _mutex;
+        std::string _authorization = "";
+        std::string _clientToken = "";
+        std::string _mobileJsUrl = "";
+        bool _foundAll = false;
 };
 
 #endif

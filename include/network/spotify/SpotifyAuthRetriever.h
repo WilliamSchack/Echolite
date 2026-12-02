@@ -6,11 +6,16 @@
 #include "SpotifyAuthInterceptor.h"
 #include "NetworkRequest.h"
 
-#include <QUrl>
+#include <QCoreApplication>
 #include <QEventLoop>
+#include <QMetaObject>
+#include <QThread>
+#include <QTimer>
+#include <QUrl>
 #include <QtWebEngineCore>
 
 #include <iostream>
+#include <memory>
 #include <regex>
 
 class SpotifyAuthRetriever

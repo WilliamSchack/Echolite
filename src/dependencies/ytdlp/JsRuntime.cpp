@@ -30,7 +30,8 @@ std::string JsRuntime::DownloadExecutableImpl(std::filesystem::path path)
     request.Url = url;
     NetworkResponse response = request.DownloadToFile(archivePath);
 
-    if (response.CurlCode != CURLE_OK || !std::filesystem::exists(archivePath)) {
+    std::error_code ec;
+    if (response.CurlCode != CURLE_OK || !std::filesystem::exists(archivePath, ec)) {
         std::string curlError = curl_easy_strerror(response.CurlCode);
         Logger::Warning("Failed to download QuickJS: " + curlError);
         return "Failed to download with the network error: " + curlError;
@@ -39,7 +40,7 @@ std::string JsRuntime::DownloadExecutableImpl(std::filesystem::path path)
     if (!ArchiveHandler::ExtractFile(archivePath, pathInArchive, path)) {
         Logger::Warning("Failed to download QuickJS: Failed to extract");
 
-        std::filesystem::remove(archivePath);
+        std::filesystem::remove(archivePath, ec);
 
         return "Failed to extract from the archive";
     }
@@ -49,14 +50,14 @@ std::string JsRuntime::DownloadExecutableImpl(std::filesystem::path path)
     if (!ArchiveHandler::ExtractFile(archivePath, REQUIRED_DLL_NAME, dllPath)) {
         Logger::Warning("Failed to download QuickJS: Failed to extract the required dll");
 
-        std::filesystem::remove(archivePath);
+        std::filesystem::remove(archivePath, ec);
 
         return "Failed to extract the required dll";
     }
 #endif
 
-    std::filesystem::remove(archivePath);
-    if (!std::filesystem::exists(path)) {
+    std::filesystem::remove(archivePath, ec);
+    if (!std::filesystem::exists(path, ec)) {
         return "Failed to download for an unknown reason";
     }
 
@@ -80,26 +81,46 @@ std::string JsRuntime::UpdateExecutableImpl()
 
     // Replace the current executable with the updated one
     std::filesystem::path targetPath = Paths::GetDependencyPath(GetExecutableName());
-    if (std::filesystem::exists(targetPath))
-        std::filesystem::remove(targetPath);
+    std::error_code ec;
+    if (std::filesystem::exists(targetPath, ec)) {
+        std::filesystem::remove(targetPath, ec);
+        if (ec) {
+            Logger::Warning("Failed to update QuickJS: Could not remove (" + FileUtils::PathToUtf8(targetPath) + "): " + ec.message());
+            std::error_code cleanupEc;
+            std::filesystem::remove(tempPath, cleanupEc);
+            return "Could not replace existing QuickJS (" + ec.message() + "). Try running as administrator.";
+        }
+    }
 
     bool fileMoved = FileUtils::MoveFile(tempPath, targetPath);
     if (!fileMoved) {
         Logger::Warning("Failed to update QuickJS: Could not move from (" + FileUtils::PathToUtf8(tempPath) + ") to (" + FileUtils::PathToUtf8(targetPath) + ")");
-        return "Failed to move the executable to the target path";
+        std::error_code cleanupEc;
+        std::filesystem::remove(tempPath, cleanupEc);
+        return "Failed to move the executable to the target path. Try running as administrator.";
     }
 
 #if _WIN32
     // Replace the dll
     std::filesystem::path dllTempPath = tempPath.parent_path() / REQUIRED_DLL_NAME;
     std::filesystem::path dllTargetPath = targetPath.parent_path() / REQUIRED_DLL_NAME;
-    if (std::filesystem::exists(dllTargetPath))
-        std::filesystem::remove(dllTargetPath);
+    ec.clear();
+    if (std::filesystem::exists(dllTargetPath, ec)) {
+        std::filesystem::remove(dllTargetPath, ec);
+        if (ec) {
+            Logger::Warning("Failed to update QuickJS: Could not remove dll (" + FileUtils::PathToUtf8(dllTargetPath) + "): " + ec.message());
+            std::error_code cleanupEc;
+            std::filesystem::remove(dllTempPath, cleanupEc);
+            return "Could not replace existing QuickJS dll (" + ec.message() + "). Try running as administrator.";
+        }
+    }
 
     bool dllMoved = FileUtils::MoveFile(dllTempPath, dllTargetPath);
     if (!dllMoved) {
         Logger::Warning("Failed to update QuickJS: Could not move dll from (" + FileUtils::PathToUtf8(dllTempPath) + ") to (" + FileUtils::PathToUtf8(dllTargetPath) + ")");
-        return "Failed to move the dll to the target path";
+        std::error_code cleanupEc;
+        std::filesystem::remove(dllTempPath, cleanupEc);
+        return "Failed to move the dll to the target path. Try running as administrator.";
     }
 #endif
 
@@ -135,13 +156,18 @@ std::string JsRuntime::GetLatestVersionImpl()
         return "";
     }
 
-    nlohmann::json json = nlohmann::json::parse(response.Body);
-    if (json.empty()) {
-        Logger::Warning("Failed to get the latest version for QuickJs: Json failed to parse (" + response.Body + ")");
+    try {
+        nlohmann::json json = nlohmann::json::parse(response.Body);
+        if (json.empty() || !json.contains("version") || !json["version"].is_string()) {
+            Logger::Warning("Failed to get the latest version for QuickJs: Json failed to parse (" + response.Body + ")");
+            return "";
+        }
+
+        return json["version"];
+    } catch (const std::exception& e) {
+        Logger::Warning("Failed to parse latest QuickJs version: " + std::string(e.what()));
         return "";
     }
-
-    return json["version"];
 }
 
 std::string JsRuntime::GetFileNameImpl()

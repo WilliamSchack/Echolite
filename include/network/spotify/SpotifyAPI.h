@@ -13,6 +13,7 @@
 #include "Base64.h"
 
 #include <iostream>
+#include <mutex>
 #include <regex>
 #include <chrono>
 #include <thread>
@@ -40,6 +41,7 @@ class SpotifyAPI
         static void WaitForRateLimit();
 
         static TrackData ParseTrack(nlohmann::json json);
+        static TrackData ParseTrackV3(const nlohmann::json& json);
         static std::vector<TrackData> ParseTracks(const nlohmann::json& json);
 
         static ArtistData ParseArtist(const nlohmann::json& json);
@@ -49,6 +51,8 @@ class SpotifyAPI
         static PlaylistTracks ParsePlaylist(const nlohmann::json& json);
 
         static std::string GetLargestImageUrl(const nlohmann::json& json);
+        static std::string ExtractIdFromUri(const std::string& uri);
+        static std::string GetStringValue(const nlohmann::json& json, const std::string& key, const std::string& defaultValue = "");
     private:
         static inline const std::string USER_AGENT = "Mozilla/5.0 (Linux; Android 14) Mobile";
         static inline const unsigned int PLAYLIST_REQUEST_TRACK_LIMIT = 100; 
@@ -62,7 +66,7 @@ class SpotifyAPI
         static inline const std::string ALBUM_URL = BASE_URL + "album/";
         static inline const std::string PLAYLIST_URL = BASE_URL + "playlist/";
 
-        // TODO: Make this thread safe
+        static inline std::mutex _authMutex;
         static inline SpotifyAuth _spotifyAuth;
         
         static inline std::chrono::time_point _lastRequestTime = std::chrono::system_clock::now();

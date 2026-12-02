@@ -4,23 +4,29 @@ void Logger::Init()
 {
     std::lock_guard<std::mutex> lock(_mutex);
 
+    std::set_terminate(&Logger::TerminateHandler);
+    qInstallMessageHandler(&Logger::QtMessageHandler);
+
     std::filesystem::path path = GetFilePath();
     if (path.empty())
         return;
 
     // Remove previous log
-    if (std::filesystem::exists(path)) {
+    std::error_code ec;
+    if (std::filesystem::exists(path, ec)) {
         std::filesystem::path newPath = path.parent_path() / "PreviousLog.log";
 
         // FileUtils::MoveFile
-        try {
-            std::filesystem::rename(path, newPath);
-        } catch (...) {
-            // If rename fails, assume it is between drives, in that case copy
-            bool copied = std::filesystem::copy_file(path, newPath);
-            std::filesystem::remove(path);
-
-            // Move error
+        std::filesystem::rename(path, newPath, ec);
+        if (ec) {
+            // If rename fails (e.g., existing file or across drives), copy with overwrite
+            ec.clear();
+            bool copied = std::filesystem::copy_file(path, newPath, std::filesystem::copy_options::overwrite_existing, ec);
+            if (copied && !ec) {
+                std::filesystem::remove(path, ec);
+            } else {
+                std::cerr << "Failed to rotate log file: " << ec.message() << std::endl;
+            }
         }
     }
 
@@ -29,9 +35,6 @@ void Logger::Init()
         std::cerr << "Failed to open the log file, logs will not be output" << std::endl;
         return;
     }
-
-    std::set_terminate(&Logger::TerminateHandler);
-    qInstallMessageHandler(&Logger::QtMessageHandler);
 }
 
 void Logger::Flush()
@@ -195,13 +198,18 @@ std::filesystem::path Logger::GetLogsDir()
     configDir = configPath / APP_NAME;
 #endif
 
-    if (!std::filesystem::exists(configDir))
-        std::filesystem::create_directories(configDir);
+    std::error_code ec;
+    if (!std::filesystem::exists(configDir, ec))
+        std::filesystem::create_directories(configDir, ec);
+    if (ec)
+        return "";
 
     // Get logs dir
     std::filesystem::path logsFolder = configDir / LOGS_FOLDER_NAME;
-    if (!std::filesystem::exists(logsFolder))
-        std::filesystem::create_directory(logsFolder);
+    if (!std::filesystem::exists(logsFolder, ec))
+        std::filesystem::create_directory(logsFolder, ec);
+    if (ec)
+        return "";
 
     return logsFolder;
 }

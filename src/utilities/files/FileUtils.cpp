@@ -94,18 +94,22 @@ FILE* FileUtils::OpenFile(const std::filesystem::path& path, const std::string& 
 
 bool FileUtils::MoveFile(const std::filesystem::path& fromPath, const std::filesystem::path& toPath)
 {
-    try {
-        std::filesystem::rename(fromPath, toPath);
-    } catch (...) {
-        // If rename fails, assume it is between drives, in that case copy
-        bool copied = std::filesystem::copy_file(fromPath, toPath);
-        std::filesystem::remove(fromPath);
+    std::error_code ec;
+    std::filesystem::rename(fromPath, toPath, ec);
+    if (!ec)
+        return true;
 
-        // Move error
-        if (!copied) {
-            Logger::Warning("Failed to move the file from " + PathToUtf8(fromPath) + " to " + PathToUtf8(toPath));
-            return false;
-        }
+    // If rename fails (e.g., between drives or destination exists), copy with overwrite and remove source
+    ec.clear();
+    bool copied = std::filesystem::copy_file(fromPath, toPath, std::filesystem::copy_options::overwrite_existing, ec);
+    if (!copied || ec) {
+        Logger::Warning("Failed to move the file from " + PathToUtf8(fromPath) + " to " + PathToUtf8(toPath) + (ec ? ": " + ec.message() : ""));
+        return false;
+    }
+
+    std::filesystem::remove(fromPath, ec);
+    if (ec) {
+        Logger::Warning("Copied file to " + PathToUtf8(toPath) + " but failed to remove source " + PathToUtf8(fromPath) + ": " + ec.message());
     }
 
     return true;

@@ -25,8 +25,13 @@ std::string Ffmpeg::DownloadExecutableImpl(std::filesystem::path path)
 	appleDetailsRequest.Url = "https://evermeet.cx/ffmpeg/info/ffmpeg/release";
     NetworkResponse appleDetailsResponse = appleDetailsRequest.Get();
 
-    nlohmann::json appleResponseJson = nlohmann::json::parse(appleDetailsResponse.Body);
-    url = appleResponseJson["download"]["zip"]["url"];
+    try {
+        nlohmann::json appleResponseJson = nlohmann::json::parse(appleDetailsResponse.Body);
+        url = appleResponseJson["download"]["zip"]["url"];
+    } catch (const std::exception& e) {
+        Logger::Warning("Failed to parse FFmpeg release info: " + std::string(e.what()));
+        return "Failed to parse FFmpeg release information";
+    }
     archiveName = "ffmpeg.zip";
     pathInArchive = "ffmpeg";
 #else
@@ -50,7 +55,8 @@ std::string Ffmpeg::DownloadExecutableImpl(std::filesystem::path path)
     request.Url = url;
     NetworkResponse response = request.DownloadToFile(archivePath);
 
-    if (response.CurlCode != CURLE_OK || !std::filesystem::exists(archivePath)) {
+    std::error_code ec;
+    if (response.CurlCode != CURLE_OK || !std::filesystem::exists(archivePath, ec)) {
         std::string curlError = curl_easy_strerror(response.CurlCode);
         Logger::Warning("Failed to download FFmpeg: " + curlError);
         return "Failed to download with the network error: " + curlError;
@@ -59,13 +65,13 @@ std::string Ffmpeg::DownloadExecutableImpl(std::filesystem::path path)
     if (!ArchiveHandler::ExtractFile(archivePath, pathInArchive, path)) {
         Logger::Warning("Failed to download FFmpeg: Failed to extract the archive");
         
-        std::filesystem::remove(archivePath);
+        std::filesystem::remove(archivePath, ec);
         
         return "Failed to extract from the archive";
     }
 
-    std::filesystem::remove(archivePath);
-    if (!std::filesystem::exists(path)) {
+    std::filesystem::remove(archivePath, ec);
+    if (!std::filesystem::exists(path, ec)) {
         return "Failed to download for an unknown reason";
     }
 
@@ -89,13 +95,23 @@ std::string Ffmpeg::UpdateExecutableImpl()
 
     // Replace the current executable with the updated one
     std::filesystem::path targetPath = Paths::GetDependencyPath(GetExecutableName());
-    if (std::filesystem::exists(targetPath))
-        std::filesystem::remove(targetPath);
+    std::error_code ec;
+    if (std::filesystem::exists(targetPath, ec)) {
+        std::filesystem::remove(targetPath, ec);
+        if (ec) {
+            Logger::Warning("Failed to update FFmpeg: Could not remove (" + FileUtils::PathToUtf8(targetPath) + "): " + ec.message());
+            std::error_code cleanupEc;
+            std::filesystem::remove(tempPath, cleanupEc);
+            return "Could not replace existing FFmpeg (" + ec.message() + "). Try running as administrator.";
+        }
+    }
 
     bool fileMoved = FileUtils::MoveFile(tempPath, targetPath);
     if (!fileMoved) {
         Logger::Warning("Failed to update FFmpeg: Could not move from (" + FileUtils::PathToUtf8(tempPath) + ") to (" + FileUtils::PathToUtf8(targetPath) + ")");
-        return "Failed to move to the target path";
+        std::error_code cleanupEc;
+        std::filesystem::remove(tempPath, cleanupEc);
+        return "Failed to move to the target path. Try running as administrator.";
     }
 
     return "";
@@ -134,6 +150,8 @@ std::string Ffmpeg::GetVersionImpl()
 
     // Reformat version from yyyymmdd > yyyy-mm-dd
     std::string versionOutput = matches[1];
+    if (versionOutput.size() < 8)
+        return versionOutput;
     return versionOutput.substr(0, 4) + "-" + versionOutput.substr(4, 2) + "-" + versionOutput.substr(6, 2);
 #endif
 }
@@ -150,8 +168,13 @@ std::string Ffmpeg::GetLatestVersionImpl()
         return "";
     }
 
-    nlohmann::json json = nlohmann::json::parse(response.Body);
-    return json["version"];
+    try {
+        nlohmann::json json = nlohmann::json::parse(response.Body);
+        return (json.contains("version") && json["version"].is_string()) ? json["version"].get<std::string>() : "";
+    } catch (const std::exception& e) {
+        Logger::Warning("Failed to parse latest FFmpeg version: " + std::string(e.what()));
+        return "";
+    }
 #else
     std::string latestTag = GitHubAPI::GetRecentTag("BtbN", "FFmpeg-Builds", 1);
 

@@ -23,30 +23,38 @@ void DependencyInfo::UpdateReleases(const int& resultsPerPage, const int& page, 
 
     std::thread([this, resultsPerPage, page, useCache]() {
         QList<GUIReleaseInfo> releases;
-        if (useCache) {
-            releases = LoadReleasesCache();
-            
-            if (releases.size() == 0)
+        try {
+            if (useCache) {
+                releases = LoadReleasesCache();
+                
+                if (releases.size() == 0)
+                    releases = _getReleasesFunction(resultsPerPage, page);
+            } else {
                 releases = _getReleasesFunction(resultsPerPage, page);
-        } else {
-            releases = _getReleasesFunction(resultsPerPage, page);
-        }
+            }
 
-        if (releases.size() != 0)
-            UpdateReleasesCache(releases);
+            if (releases.size() != 0)
+                UpdateReleasesCache(releases);
 
-        for (GUIReleaseInfo& release : releases) {
-            std::string body = release.Body.toStdString();
+            for (GUIReleaseInfo& release : releases) {
+                std::string body = release.Body.toStdString();
 
-            // Size down headers, they get too big in the gui otherwise
-            body = StringUtils::ReplaceAll(release.Body.toStdString(), "# ", "## ");
-            body = StringUtils::ReplaceAll(release.Body.toStdString(), "## ", "### ");
+                // Size down headers, they get too big in the gui otherwise
+                body = StringUtils::ReplaceAll(release.Body.toStdString(), "# ", "## ");
+                body = StringUtils::ReplaceAll(release.Body.toStdString(), "## ", "### ");
 
-            // Angle brackets remove all following text, fix those
-            body = StringUtils::ReplaceAll(release.Body.toStdString(), "<", "&lt;");
-            body = StringUtils::ReplaceAll(release.Body.toStdString(), ">", "&gt;");
+                // Angle brackets remove all following text, fix those
+                body = StringUtils::ReplaceAll(release.Body.toStdString(), "<", "&lt;");
+                body = StringUtils::ReplaceAll(release.Body.toStdString(), ">", "&gt;");
 
-            release.Body = QString::fromStdString(body);
+                release.Body = QString::fromStdString(body);
+            }
+        } catch (const std::exception& e) {
+            Logger::Error("Exception while fetching releases for " + _name.toStdString() + ": " + std::string(e.what()));
+            releases.clear();
+        } catch (...) {
+            Logger::Error("Unknown exception while fetching releases for " + _name.toStdString());
+            releases.clear();
         }
 
         // Call gui stuff on the main thread
@@ -108,17 +116,29 @@ QList<GUIReleaseInfo> DependencyInfo::LoadReleasesCache()
         return {};
 
     // Parse file
-    nlohmann::json json = nlohmann::json::parse(contents);
+    nlohmann::json json;
+    try {
+        json = nlohmann::json::parse(contents);
+    } catch (const std::exception& e) {
+        Logger::Warning("Could not parse releases cache for " + _name.toStdString() + ": " + std::string(e.what()));
+        return {};
+    }
+
     if (!json.is_array()) {
         Logger::Warning("Could not read releases json for " + _name.toStdString());
         return {};
     }
 
     QList<GUIReleaseInfo> releases;
-    for (nlohmann::json releaseJson : json) {
+    for (const nlohmann::json& releaseJson : json) {
+        if (!releaseJson.is_object())
+            continue;
+
         GUIReleaseInfo release;
-        release.Name = QString::fromStdString(releaseJson["name"]);
-        release.Body = QString::fromStdString(releaseJson["body"]);
+        std::string name = (releaseJson.contains("name") && releaseJson["name"].is_string()) ? releaseJson["name"].get<std::string>() : "";
+        std::string body = (releaseJson.contains("body") && releaseJson["body"].is_string()) ? releaseJson["body"].get<std::string>() : "";
+        release.Name = QString::fromStdString(name);
+        release.Body = QString::fromStdString(body);
 
         releases.push_back(release);
     }
@@ -156,7 +176,14 @@ void DependencyInfo::CheckForUpdate()
     SetCheckingForUpdates(true);
 
     std::thread([this]() {
-        bool updateAvailable = _updateAvailableFunction();
+        bool updateAvailable = false;
+        try {
+            updateAvailable = _updateAvailableFunction();
+        } catch (const std::exception& e) {
+            Logger::Error("Exception while checking updates for " + _name.toStdString() + ": " + std::string(e.what()));
+        } catch (...) {
+            Logger::Error("Unknown exception while checking updates for " + _name.toStdString());
+        }
 
         // Call gui stuff on the main thread
         QMetaObject::invokeMethod(this, [this, updateAvailable]() {
@@ -181,7 +208,14 @@ void DependencyInfo::DownloadUpdate()
     SetUpdating(true);
 
     std::thread([this]() {
-        std::string updateErrorString = _updateFunction();
+        std::string updateErrorString;
+        try {
+            updateErrorString = _updateFunction();
+        } catch (const std::exception& e) {
+            updateErrorString = "Unexpected error: " + std::string(e.what());
+        } catch (...) {
+            updateErrorString = "Unexpected error while updating";
+        }
 
         // Call gui stuff on the main thread
         QMetaObject::invokeMethod(this, [this, updateErrorString]() {
@@ -210,7 +244,14 @@ void DependencyInfo::Download()
     SetDownloading(true);
 
     std::thread([this]() {
-        std::string downloadErrorString = _downloadFunction();
+        std::string downloadErrorString;
+        try {
+            downloadErrorString = _downloadFunction();
+        } catch (const std::exception& e) {
+            downloadErrorString = "Unexpected error: " + std::string(e.what());
+        } catch (...) {
+            downloadErrorString = "Unexpected error while downloading";
+        }
 
         // Call gui stuff on the main thread
         QMetaObject::invokeMethod(this, [this, downloadErrorString]() {
