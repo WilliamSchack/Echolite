@@ -45,7 +45,7 @@ std::string JsRuntime::DownloadExecutableImpl(std::filesystem::path path)
         return "Failed to extract from the archive";
     }
 
-#if _WIN32
+#if defined(_WIN32) && !defined(IS_ARM_CPU)
     std::filesystem::path dllPath = path.parent_path() / REQUIRED_DLL_NAME;
     if (!ArchiveHandler::ExtractFile(archivePath, REQUIRED_DLL_NAME, dllPath)) {
         Logger::Warning("Failed to download QuickJS: Failed to extract the required dll");
@@ -100,7 +100,7 @@ std::string JsRuntime::UpdateExecutableImpl()
         return "Failed to move the executable to the target path. Try running as administrator.";
     }
 
-#if _WIN32
+#if defined(_WIN32) && !defined(IS_ARM_CPU)
     // Replace the dll
     std::filesystem::path dllTempPath = tempPath.parent_path() / REQUIRED_DLL_NAME;
     std::filesystem::path dllTargetPath = targetPath.parent_path() / REQUIRED_DLL_NAME;

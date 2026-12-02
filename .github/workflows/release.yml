@@ -52,10 +52,11 @@ jobs:
           - os: windows-latest
             arch: x64
             qt_host: windows
-          # (Windows arm doesnt work, QWebEngine is unsupported)
-          #- os: windows-11-arm
-          #  arch: arm64
-          #  qt_host: windows_arm64
+          - os: windows-11-arm
+            arch: arm64
+            qt_host: windows_arm64
+            qt_arch: win64_msvc2022_arm64
+            qt_version: '6.10.3'
           - os: macos-15-intel
             arch: x86_64
             qt_host: mac
@@ -101,8 +102,9 @@ jobs:
         if: runner.os != 'Linux'
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.9.3'
+          version: ${{ matrix.qt_version || '6.9.3' }}
           host: ${{ matrix.qt_host }}
+          arch: ${{ matrix.qt_arch || '' }}
           modules: 'qtwebengine qtwebchannel qtpositioning qtserialport'
           cache: true
 
@@ -120,6 +122,7 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           -DINCLUDE_DEPS=ON
           "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+          "-DVCPKG_TARGET_TRIPLET=${{ matrix.arch }}-windows"
 
       - name: Build
         run: cmake --build build --config Release
