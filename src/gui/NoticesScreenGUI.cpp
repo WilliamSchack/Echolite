@@ -39,7 +39,7 @@ void NoticesScreenGUI::UpdateNotices()
 
         nlohmann::json json;
         if (response.CurlCode == CURLE_OK) {
-            json = nlohmann::json::parse(response.Body);
+            json = nlohmann::json::parse(response.Body, {}, false);
             UpdateNoticesCache(json);
         } else {
             Logger::Warning("Failed to get notices, using cache: " + std::string(curl_easy_strerror(response.CurlCode)));
@@ -123,7 +123,7 @@ nlohmann::json NoticesScreenGUI::LoadNoticesCache()
     std::string contents = std::string((std::istreambuf_iterator<char>(file)), (std::istreambuf_iterator<char>()));
     file.close();
 
-    nlohmann::json json = nlohmann::json::parse(contents);
+    nlohmann::json json = nlohmann::json::parse(contents, {}, false);
     if (!json.is_array()) {
         Logger::Warning("Could not read notices json");
         return {};

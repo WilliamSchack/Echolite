@@ -366,7 +366,7 @@ std::vector<YoutubeSearchResult> YTMusicAPI::Search(const std::string& query, co
 				NetworkRequest continuationRequest = GetRequestAPI("search");
 				continuationRequest.Url += additionalParams;
 				NetworkResponse continuationResponse = continuationRequest.Post(postData);
-				nlohmann::json continuationJson = nlohmann::json::parse(continuationResponse.Body);
+				nlohmann::json continuationJson = nlohmann::json::parse(continuationResponse.Body, {}, false);
 
 				if (continuationJson.contains("continuationContents"))
 					continuationResults = continuationJson["continuationContents"]["musicShelfContinuation"];
@@ -456,7 +456,7 @@ std::string YTMusicAPI::GetAlbumBrowseId(const std::string& playlistId)
 AlbumTracks YTMusicAPI::GetAlbum(const std::string& browseId)
 {
 	if (!StringUtils::StartsWith(browseId, "MPRE"))
-		return AlbumTracks();
+		return {};
 
 	nlohmann::json postData {
 		{"browseId", browseId},
@@ -465,10 +465,10 @@ AlbumTracks YTMusicAPI::GetAlbum(const std::string& browseId)
 
 	NetworkRequest request = GetRequestAPI("browse");
 	NetworkResponse response = request.Post(postData);
-	nlohmann::json json = nlohmann::json::parse(response.Body);
+	nlohmann::json json = nlohmann::json::parse(response.Body, {}, false);
 
 	if (!json.contains("contents"))
-		return AlbumTracks();
+		return {};
 
 	nlohmann::json album = ParseAlbumHeader(json);
 
@@ -505,7 +505,7 @@ PlaylistTracks YTMusicAPI::GetPlaylist(const std::string& playlistId)
 	std::function<nlohmann::json(nlohmann::json)> requestFunc = [&](nlohmann::json body) { 
 		NetworkRequest request = GetRequestAPI("browse");
 		NetworkResponse response = request.Post(body);
-		return nlohmann::json::parse(response.Body);
+		return nlohmann::json::parse(response.Body, {}, false);
 	};
 
 	nlohmann::json json = requestFunc(postData);
@@ -701,7 +701,7 @@ nlohmann::json YTMusicAPI::GetWatchPlaylist(std::string id, bool isPlaylist)
 
 	NetworkRequest request = GetRequestAPI("next");
 	NetworkResponse response = request.Post(postData);
-	nlohmann::json json = nlohmann::json::parse(response.Body);
+	nlohmann::json json = nlohmann::json::parse(response.Body, {}, false);
 
 	nlohmann::json results = JsonUtils::SafelyNavigate(json, { "contents", "singleColumnMusicWatchNextResultsRenderer", "tabbedRenderer", "watchNextTabbedResultsRenderer", "tabs", 0, "tabRenderer", "content", "musicQueueRenderer", "content", "playlistPanelRenderer" });
 	if (results.empty()) return nlohmann::json::object();
@@ -1207,7 +1207,7 @@ Lyrics YTMusicAPI::GetLyrics(const std::string& videoId, const bool& timestamps)
 
 	NetworkRequest request = GetRequestAPI("browse");
 	NetworkResponse response = request.Post(postData);
-	nlohmann::json json = nlohmann::json::parse(response.Body);
+	nlohmann::json json = nlohmann::json::parse(response.Body, {}, false);
 
 	if (!StringUtils::Contains(response.Body, "contents"))
 		return lyrics;
@@ -1297,11 +1297,10 @@ std::string YTMusicAPI::GetLyricsBrowseId(const std::string& videoId)
 
 	NetworkRequest request = GetRequestAPI("next");
 	NetworkResponse response = request.Post(postData);
-	nlohmann::json json = nlohmann::json::parse(response.Body);
-
 	if (!StringUtils::Contains(response.Body, "contents"))
-		return "";
-
+        return "";
+    
+	nlohmann::json json = nlohmann::json::parse(response.Body, {}, false);
 	nlohmann::json watchNextRenderer = json["contents"]["singleColumnMusicWatchNextResultsRenderer"]["tabbedRenderer"]["watchNextTabbedResultsRenderer"];
 	std::string lyricsBrowseId = GetTabBrowseId(watchNextRenderer, 1);
 	
@@ -1386,7 +1385,9 @@ bool YTMusicAPI::HasPremium()
     if (jsonString.empty())
         return false;
 
-    nlohmann::json json = nlohmann::json::parse(jsonString);
+    nlohmann::json json = nlohmann::json::parse(jsonString, {}, false);
+    if (json.empty()) return false;
+
     nlohmann::json pageSections = json["contents"]["twoColumnBrowseResultsRenderer"]["tabs"][0]["tabRenderer"]["content"]["sectionListRenderer"]["contents"];
 
     nlohmann::json membershipContents = nlohmann::json::array();
@@ -1428,7 +1429,7 @@ bool YTMusicAPI::IsAgeRestricted(const std::string& videoId)
 
 	NetworkRequest request = GetRequestAPI("player");
 	NetworkResponse response = request.Post(postData);
-	nlohmann::json json = nlohmann::json::parse(response.Body);
+	nlohmann::json json = nlohmann::json::parse(response.Body, {}, false);
 
     // Get the playability status, if not returned cannot check
     if (!json.contains("playabilityStatus"))

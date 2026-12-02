@@ -135,7 +135,7 @@ std::string JsRuntime::GetLatestVersionImpl()
         return "";
     }
 
-    nlohmann::json json = nlohmann::json::parse(response.Body);
+    nlohmann::json json = nlohmann::json::parse(response.Body, {}, false);
     if (json.empty()) {
         Logger::Warning("Failed to get the latest version for QuickJs: Json failed to parse (" + response.Body + ")");
         return "";

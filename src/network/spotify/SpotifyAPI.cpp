@@ -29,7 +29,8 @@ nlohmann::json SpotifyAPI::GetPageJson(const std::string& endpoint, const std::s
 
     // Decode json from base64
     std::string jsonString = base64_decode(jsonString64);
-    nlohmann::json json = nlohmann::json::parse(jsonString);
+    nlohmann::json json = nlohmann::json::parse(jsonString, {}, false);
+    if (json.empty()) return nlohmann::json::object(); 
 
     return json["entities"]["items"].front();
 }

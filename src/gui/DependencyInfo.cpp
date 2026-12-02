@@ -108,7 +108,7 @@ QList<GUIReleaseInfo> DependencyInfo::LoadReleasesCache()
         return {};
 
     // Parse file
-    nlohmann::json json = nlohmann::json::parse(contents);
+    nlohmann::json json = nlohmann::json::parse(contents, {}, false);
     if (!json.is_array()) {
         Logger::Warning("Could not read releases json for " + _name.toStdString());
         return {};
@@ -117,8 +117,8 @@ QList<GUIReleaseInfo> DependencyInfo::LoadReleasesCache()
     QList<GUIReleaseInfo> releases;
     for (nlohmann::json releaseJson : json) {
         GUIReleaseInfo release;
-        release.Name = QString::fromStdString(releaseJson["name"]);
-        release.Body = QString::fromStdString(releaseJson["body"]);
+        release.Name = QString::fromStdString(releaseJson.value("name", ""));
+        release.Body = QString::fromStdString(releaseJson.value("body", ""));
 
         releases.push_back(release);
     }

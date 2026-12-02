@@ -19,7 +19,7 @@ void SupportersScreenGUI::UpdateSupporters()
 
         nlohmann::json json;
         if (response.CurlCode == CURLE_OK) {
-            json = nlohmann::json::parse(response.Body);
+            json = nlohmann::json::parse(response.Body, {}, false);
             UpdateSupportersCache(json);
         } else {
             Logger::Warning("Failed to get notices, using cache: " + std::string(curl_easy_strerror(response.CurlCode)));
@@ -137,7 +137,7 @@ nlohmann::json SupportersScreenGUI::LoadSupportersCache()
     std::string contents = std::string((std::istreambuf_iterator<char>(file)), (std::istreambuf_iterator<char>()));
     file.close();
 
-    return nlohmann::json::parse(contents);
+    return nlohmann::json::parse(contents, {}, false);
 }
 
 std::filesystem::path SupportersScreenGUI::GetSupportersCachePath()

@@ -25,7 +25,7 @@ std::string GitHubAPI::GetRecentTag(const std::string& repoOwner, const std::str
         return "";
     }
 
-    nlohmann::json responseJson = nlohmann::json::parse(response.Body);
+    nlohmann::json responseJson = nlohmann::json::parse(response.Body, {}, false);
     if (!responseJson.is_array()) {
         Logger::Warning("Failed to get the latest version for " + repoOwner + "/" + repoName + ": " + responseJson.dump());
         return "";
@@ -44,7 +44,7 @@ std::vector<GitHubRelease> GitHubAPI::GetReleases(const std::string& repoOwner, 
         return {};
     }
 
-    nlohmann::json responseJson = nlohmann::json::parse(response.Body);
+    nlohmann::json responseJson = nlohmann::json::parse(response.Body, {}, false);
     if (!responseJson.is_array()) {
         Logger::Warning("Failed to get releases for " + repoOwner + "/" + repoName + ": " + responseJson.dump());
         return {};
