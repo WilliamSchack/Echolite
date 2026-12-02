@@ -16,6 +16,7 @@
 #include <iostream>
 #include <map>
 #include <queue>
+#include <sstream>
 #include <thread>
 #include <random>
 #include <vector>

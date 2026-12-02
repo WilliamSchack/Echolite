@@ -88,7 +88,7 @@ std::string JsRuntime::UpdateExecutableImpl()
             Logger::Warning("Failed to update QuickJS: Could not remove (" + FileUtils::PathToUtf8(targetPath) + "): " + ec.message());
             std::error_code cleanupEc;
             std::filesystem::remove(tempPath, cleanupEc);
-            return "Could not replace existing QuickJS (" + ec.message() + "). Try running as administrator.";
+            return "Could not replace existing QuickJS (" + ec.message() + "). Check folder permissions or run with elevated privileges.";
         }
     }
 
@@ -97,7 +97,7 @@ std::string JsRuntime::UpdateExecutableImpl()
         Logger::Warning("Failed to update QuickJS: Could not move from (" + FileUtils::PathToUtf8(tempPath) + ") to (" + FileUtils::PathToUtf8(targetPath) + ")");
         std::error_code cleanupEc;
         std::filesystem::remove(tempPath, cleanupEc);
-        return "Failed to move the executable to the target path. Try running as administrator.";
+        return "Failed to move the executable to the target path. Check folder permissions or run with elevated privileges.";
     }
 
 #if defined(_WIN32) && !defined(IS_ARM_CPU)
@@ -111,7 +111,7 @@ std::string JsRuntime::UpdateExecutableImpl()
             Logger::Warning("Failed to update QuickJS: Could not remove dll (" + FileUtils::PathToUtf8(dllTargetPath) + "): " + ec.message());
             std::error_code cleanupEc;
             std::filesystem::remove(dllTempPath, cleanupEc);
-            return "Could not replace existing QuickJS dll (" + ec.message() + "). Try running as administrator.";
+            return "Could not replace existing QuickJS dll (" + ec.message() + "). Check folder permissions or run with elevated privileges.";
         }
     }
 
@@ -120,7 +120,7 @@ std::string JsRuntime::UpdateExecutableImpl()
         Logger::Warning("Failed to update QuickJS: Could not move dll from (" + FileUtils::PathToUtf8(dllTempPath) + ") to (" + FileUtils::PathToUtf8(dllTargetPath) + ")");
         std::error_code cleanupEc;
         std::filesystem::remove(dllTempPath, cleanupEc);
-        return "Failed to move the dll to the target path. Try running as administrator.";
+        return "Failed to move the dll to the target path. Check folder permissions or run with elevated privileges.";
     }
 #endif
 

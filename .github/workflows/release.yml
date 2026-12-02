@@ -26,8 +26,8 @@ jobs:
   
           ./resources/github/update-version.sh "$VERSION"
   
-          git config --global user.name ${{ secrets.GIT_ACTIONS_NAME }}
-          git config --global user.email '${{ secrets.GIT_ACTIONS_EMAIL }}'
+          git config --global user.name "${{ secrets.GIT_ACTIONS_NAME || 'github-actions[bot]' }}"
+          git config --global user.email "${{ secrets.GIT_ACTIONS_EMAIL || 'github-actions[bot]@users.noreply.github.com' }}"
           git add .
 
           if git diff --cached --quiet; then
@@ -206,7 +206,7 @@ jobs:
 
         - name: Create Release
           env:
-            GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+            GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
             GH_REPO: ${{ github.repository }}
           run: |
             gh release create "$VERSION_STRING" artifacts/* \

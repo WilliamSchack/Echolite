@@ -102,7 +102,7 @@ std::string Ffmpeg::UpdateExecutableImpl()
             Logger::Warning("Failed to update FFmpeg: Could not remove (" + FileUtils::PathToUtf8(targetPath) + "): " + ec.message());
             std::error_code cleanupEc;
             std::filesystem::remove(tempPath, cleanupEc);
-            return "Could not replace existing FFmpeg (" + ec.message() + "). Try running as administrator.";
+            return "Could not replace existing FFmpeg (" + ec.message() + "). Check folder permissions or run with elevated privileges.";
         }
     }
 
@@ -111,7 +111,7 @@ std::string Ffmpeg::UpdateExecutableImpl()
         Logger::Warning("Failed to update FFmpeg: Could not move from (" + FileUtils::PathToUtf8(tempPath) + ") to (" + FileUtils::PathToUtf8(targetPath) + ")");
         std::error_code cleanupEc;
         std::filesystem::remove(tempPath, cleanupEc);
-        return "Failed to move to the target path. Try running as administrator.";
+        return "Failed to move to the target path. Check folder permissions or run with elevated privileges.";
     }
 
     return "";

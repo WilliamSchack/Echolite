@@ -16,6 +16,7 @@ Rectangle {
     Shortcut {
         sequence: "Alt+P"
         context: Qt.WindowShortcut
+        enabled: root.visible
         onActivated: root.announceProgress()
     }
 

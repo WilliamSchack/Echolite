@@ -3,8 +3,8 @@
 SpotifyAuth SpotifyAuthRetriever::GetAuth(const std::string& url)
 {
     QCoreApplication* app = QCoreApplication::instance();
-    if (app == nullptr) {
-        Logger::Warning("Could not retrieve spotify auth: QCoreApplication is not initialized");
+    if (app == nullptr || QCoreApplication::closingDown()) {
+        Logger::Warning("Could not retrieve spotify auth: QCoreApplication is not running");
         return SpotifyAuth();
     }
 
@@ -13,6 +13,9 @@ SpotifyAuth SpotifyAuthRetriever::GetAuth(const std::string& url)
     std::string mobileJsUrl = "";
 
     auto retrieveOnMainThread = [&]() {
+        if (QCoreApplication::closingDown())
+            return;
+
         std::unique_ptr<QWebEngineProfile> webProfile = std::make_unique<QWebEngineProfile>();
         webProfile->setHttpUserAgent(QString::fromStdString(USER_AGENT));
 
