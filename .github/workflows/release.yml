@@ -112,15 +112,15 @@ jobs:
         if: matrix.qt_host == 'windows_arm64'
         shell: pwsh
         run: |
-          if (Test-Path "$env:Qt6_DIRin\Qt6WebEngineCore.dll") {
+          if (Test-Path "$env:Qt6_DIR/bin/Qt6WebEngineCore.dll") {
             Write-Host "QtWebEngine ARM64 already present in $env:Qt6_DIR"
             exit 0
           }
           $url = "https://download.qt.io/online/qtsdkrepository/windows_arm64/extensions/qtwebengine/6103/msvc2022_arm64/extensions.qtwebengine.6103.win64_msvc2022_arm64/6.10.3-0-202603310405qtwebengine-Windows-Windows_11_24H2-MSVC2022-Windows-Windows_11_24H2-ARM64.7z"
-          $out = "$env:RUNNER_TEMP\qtwebengine-arm64.7z"
+          $out = "$env:RUNNER_TEMP/qtwebengine-arm64.7z"
           curl.exe -fsSL "$url" -o "$out"
           $sevenZip = (Get-Command 7z -ErrorAction SilentlyContinue)?.Source
-          if (-not $sevenZip) { $sevenZip = "C:\Program Files-Zipz.exe" }
+          if (-not $sevenZip) { $sevenZip = "C:/Program Files/7-Zip/7z.exe" }
           & $sevenZip x "$out" "-o$env:Qt6_DIR" -y
           Remove-Item "$out" -Force
 
