@@ -47,6 +47,11 @@ int MusicScreenGUI::GetDownloadErrors() const
     return _downloader.GetFailedDownloads();
 }
 
+bool MusicScreenGUI::GetIsDownloading() const
+{
+    return _downloader.IsDownloading();
+}
+
 void MusicScreenGUI::OnDownloadRequested(const std::string& link, const std::string& destinationFolder)
 {
     bool downloadDispatched = _downloader.RequestDownload(link, destinationFolder);
@@ -206,12 +211,15 @@ void MusicScreenGUI::CheckDownloadEvents()
                 _addTracksPopup->SetVisible(false);
 
                 UpdateBackgroundImage(_downloader.GetPlaylistData());
+                emit IsDownloadingChanged();
                 emit DownloadButtonTextChanged();
                 emit RequestNotification("Starting the download!");
             },
             [&](const DownloadFailedToStartEvent& e) {
                 _addTracksPopup->SetCheckingInputs(false);
                 _addTracksPopup->SetError("Error: " + e.Reason);
+
+                emit IsDownloadingChanged();
             },
             [&](const DownloadsFinishedEvent& e) {
                 if (e.SuccessfulDownloads > 0 && Config::AutoOpenDownloadFolder)
@@ -223,6 +231,7 @@ void MusicScreenGUI::CheckDownloadEvents()
                 else
                     notificationMessage += "with no errors!";
 
+                emit IsDownloadingChanged();
                 emit DownloadButtonTextChanged();
                 emit PlayPauseButtonTextChanged();
                 emit RequestNotification(notificationMessage);
@@ -237,6 +246,7 @@ void MusicScreenGUI::CheckDownloadEvents()
                 else
                     notificationMessage += "with no errors!";
 
+                emit IsDownloadingChanged();
                 emit DownloadButtonTextChanged();
                 emit PlayPauseButtonTextChanged();
                 emit RequestNotification(notificationMessage);

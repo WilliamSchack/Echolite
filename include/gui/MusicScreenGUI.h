@@ -24,6 +24,7 @@ class MusicScreenGUI : public QObject
     Q_PROPERTY(QList<QObject*> tracks READ GetTracks NOTIFY TracksChanged)
     Q_PROPERTY(int downloadsCompleted READ GetDownloadsCompleted NOTIFY TracksDownloadsCompletedChanged)
     Q_PROPERTY(int downloadErrors READ GetDownloadErrors NOTIFY DownloadErrorsChanged)
+    Q_PROPERTY(bool isDownloading READ GetIsDownloading NOTIFY IsDownloadingChanged)
     Q_PROPERTY(QString downloadButtonText READ GetDownloadButtonText NOTIFY DownloadButtonTextChanged);
     Q_PROPERTY(QString downloadButtonIcon READ GetDownloadButtonIcon NOTIFY DownloadButtonIconChanged);
     Q_PROPERTY(bool downloadButtonEnabled READ GetDownloadButtonEnabled NOTIFY DownloadButtonEnabledChanged);
@@ -40,6 +41,7 @@ class MusicScreenGUI : public QObject
         QList<QObject*> GetTracks() const;
         int GetDownloadsCompleted() const;
         int GetDownloadErrors() const;
+        bool GetIsDownloading() const;
 
         QString GetDownloadButtonText() const;
         QString GetDownloadButtonIcon() const;
@@ -76,6 +78,7 @@ class MusicScreenGUI : public QObject
         void TracksChanged();
         void TracksDownloadsCompletedChanged();
         void DownloadErrorsChanged();
+        void IsDownloadingChanged();
         void DownloadButtonTextChanged();
         void DownloadButtonIconChanged();
         void DownloadButtonEnabledChanged();

@@ -8,6 +8,62 @@ Rectangle {
     radius: 10
     color: "transparent"
 
+    // Announcements for screen readers
+    function queueAnnounceProgress() {
+        progressAnnounceTimer.restart()
+    }
+
+    function getProgressMessage() {
+        let message = ""
+
+        if (_manager.music.isDownloading) {
+            message = "Completed " + _manager.music.downloadsCompleted + " out of " + _manager.music.tracks.length + " downloads"
+            if (_manager.music.downloadErrors != 0)
+                message += " with " + _manager.music.downloadErrors + " error" + (_manager.music.downloadErrors === 1 ? "" : "s")
+        } else {
+            if (_manager.music.downloadsCompleted != 0 && _manager.music.downloadsCompleted == _manager.music.tracks.length)
+                message = "Successfully completed all downloads with " + _manager.music.downloadErrors + " error" + (_manager.music.downloadErrors === 1 ? "" : "s")
+            else
+                message = "No download in progress"
+        }
+
+        return message
+    }
+
+    function announceProgress() {
+        if (!root.Window.active)
+            return
+
+        root.Accessible.announce(getProgressMessage())
+        periodicAnnounceTimer.restart()
+    }
+
+    Timer {
+        id: periodicAnnounceTimer
+        interval: 15000
+        running: _manager.music.isDownloading
+        
+        onTriggered: () => {
+            root.announceProgress()
+        }
+    }
+
+    Timer {
+        // Dont let many announcements queue up in a short timespan
+        id: progressAnnounceTimer
+        interval: 1500
+        
+        onTriggered: () => {
+            root.announceProgress()
+        }
+    }
+
+    Shortcut {
+        sequence: "Alt+P"
+        context: Qt.WindowShortcut
+        onActivated: root.announceProgress()
+    }
+
     Component {
         id: messageDialogComponent
         CustomMessageDialog {}
@@ -96,6 +152,7 @@ Rectangle {
                     iconMargins: 15
 
                     onClicked: _manager.music.PlayPauseButtonClicked()
+
                 }
 
                 Text {
@@ -105,24 +162,36 @@ Rectangle {
 
                     leftPadding: 5
 
-                    // Dont let announcements queue up incase multiple downloads finish at once
-                    onTextChanged: downloadsCompletedAnnounceTimer.restart()
+                    onTextChanged: root.queueAnnounceProgress()
 
-                    Timer {
-                        id: downloadsCompletedAnnounceTimer
-                        interval: 1000
-                        
-                        onTriggered: () => {
-                            // Only announce if the app is focused
-                            if (!root.Window.active)
-                                return
+                    focusPolicy: Qt.StrongFocus
+                    activeFocusOnTab: true
 
-                            let message = "Downloads Completed: " + _manager.music.downloadsCompleted + " out of " + _manager.music.tracks.length
-                            if (_manager.music.downloadErrors != 0)
-                                message += " with " + _manager.music.downloadErrors + " error" + (_manager.music.downloadErrors === 1 ? "" : "s")
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: root.getProgressMessage()
+                    Accessible.description: "Download progress. Press Space, Enter, or Alt + P to hear the current progress"
 
-                            root.Accessible.announce(message)
+                    Keys.onSpacePressed: root.announceProgress()
+                    Keys.onReturnPressed: root.announceProgress()
+                    Keys.onEnterPressed: root.announceProgress()
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            parent.forceActiveFocus()
+                            root.announceProgress()
                         }
+                    }
+
+                    // Border
+                    Rectangle {
+                        anchors.fill: parent
+                        
+                        color: "transparent"
+                        radius: 3
+
+                        border.color: "#4ec1ff"
+                        border.width: parent.activeFocus ? 2 : 0
                     }
                 }
 
