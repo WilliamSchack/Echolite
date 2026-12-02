@@ -12,6 +12,9 @@ Rectangle {
     height: 40
     color: "transparent"
 
+    Accessible.role: Accessible.ListItem
+    Accessible.name: "Track " + root.trackData.trackNumber + ": " + root.trackData.name + (root.trackData.artistNames !== "" ? " by " + root.trackData.artistNames : "") + ", " + Math.round(root.trackData.progress * 100) + " percent, " + root.trackData.status
+
     // Progress Gradient
     Rectangle {
         width: parent.width * root.trackData.progress

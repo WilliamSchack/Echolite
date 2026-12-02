@@ -8,6 +8,44 @@ Rectangle {
     radius: 10
     color: "transparent"
 
+    function announceProgress() {
+        root.Accessible.announce(_manager.music.progressSummary)
+        periodicProgressAnnounceTimer.restart()
+    }
+
+    Shortcut {
+        sequence: "Alt+P"
+        context: Qt.WindowShortcut
+        onActivated: root.announceProgress()
+    }
+
+    Connections {
+        target: _manager.music
+
+        function onProgressAnnouncementRequested(message) {
+            if (!root.Window.active)
+                return
+
+            root.Accessible.announce(message)
+            periodicProgressAnnounceTimer.restart()
+        }
+    }
+
+    // Periodic progress announcement during long downloads while app is focused
+    Timer {
+        id: periodicProgressAnnounceTimer
+        interval: 15000
+        repeat: true
+        running: _manager.music.isDownloading
+
+        onTriggered: () => {
+            if (!root.Window.active || !_manager.music.isDownloading)
+                return
+
+            root.Accessible.announce(_manager.music.progressSummary)
+        }
+    }
+
     Component {
         id: messageDialogComponent
         CustomMessageDialog {}
@@ -106,22 +144,21 @@ Rectangle {
                     leftPadding: 5
 
                     // Dont let announcements queue up incase multiple downloads finish at once
-                    onTextChanged: downloadsCompletedAnnounceTimer.restart()
+                    onTextChanged: {
+                        if (_manager.music.isDownloading)
+                            downloadsCompletedAnnounceTimer.restart()
+                    }
 
                     Timer {
                         id: downloadsCompletedAnnounceTimer
-                        interval: 1000
+                        interval: 1500
                         
                         onTriggered: () => {
                             // Only announce if the app is focused
-                            if (!root.Window.active)
+                            if (!root.Window.active || !_manager.music.isDownloading)
                                 return
 
-                            let message = "Downloads Completed: " + _manager.music.downloadsCompleted + " out of " + _manager.music.tracks.length
-                            if (_manager.music.downloadErrors != 0)
-                                message += " with " + _manager.music.downloadErrors + " error" + (_manager.music.downloadErrors === 1 ? "" : "s")
-
-                            root.Accessible.announce(message)
+                            root.announceProgress()
                         }
                     }
                 }
@@ -191,7 +228,7 @@ Rectangle {
                     Rectangle {
                         visible: _manager.music.tracks.length > 0
 
-                        width: parent.width * (_manager.music.tracks.length > 0 ? (_manager.music.downloadsCompleted / _manager.music.tracks.length) : 0)
+                        width: parent.width * _manager.music.overallProgress
                         height: parent.height
 
                         color: Qt.alpha('#4DFF36', 0.4)
@@ -201,6 +238,53 @@ Rectangle {
                                 duration: 500
                                 easing.type: Easing.InOutCubic
                             }
+                        }
+                    }
+                }
+
+                // Screen-reader accessible download progress summary banner (Alt+P to announce anytime)
+                Control {
+                    id: progressStatusBanner
+
+                    Layout.fillWidth: true
+                    Layout.minimumHeight: 34
+
+                    leftPadding: 14
+                    rightPadding: 14
+                    topPadding: 6
+                    bottomPadding: 6
+
+                    focusPolicy: Qt.StrongFocus
+                    activeFocusOnTab: true
+
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: _manager.music.progressSummary
+                    Accessible.description: "Download progress status. Press Space or Alt+P to hear the latest progress."
+
+                    Keys.onSpacePressed: root.announceProgress()
+                    Keys.onReturnPressed: root.announceProgress()
+                    Keys.onEnterPressed: root.announceProgress()
+
+                    background: Rectangle {
+                        color: Qt.alpha("#1f1f1f", 0.65)
+                        border.color: "#4ec1ff"
+                        border.width: progressStatusBanner.visualFocus ? 2 : 0
+                    }
+
+                    contentItem: Text {
+                        text: _manager.music.progressSummary
+                        color: "white"
+                        font.pixelSize: 13
+                        wrapMode: Text.WordWrap
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            progressStatusBanner.forceActiveFocus()
+                            root.announceProgress()
                         }
                     }
                 }
