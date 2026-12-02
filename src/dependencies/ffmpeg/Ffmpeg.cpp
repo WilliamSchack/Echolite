@@ -24,8 +24,19 @@ std::string Ffmpeg::DownloadExecutableImpl(std::filesystem::path path)
     NetworkRequest appleDetailsRequest;
 	appleDetailsRequest.Url = "https://evermeet.cx/ffmpeg/info/ffmpeg/release";
     NetworkResponse appleDetailsResponse = appleDetailsRequest.Get();
-    
-    nlohmann::json appleResponseJson = nlohmann::json::parse(appleDetailsResponse.Body);
+
+    if (appleDetailsResponse.CurlCode != CURLE_OK) {
+        std::string curlError = curl_easy_strerror(appleDetailsResponse.CurlCode);
+        Logger::Warning("Failed to download FFmpeg: " + curlError);
+        return "Failed to download with the network error: " + curlError;
+    }
+
+    nlohmann::json appleResponseJson = nlohmann::json::parse(appleDetailsResponse.Body, {}, false);
+    if (appleResponseJson.empty()) {
+        Logger::Warning("Failed to download FFmpeg: " + appleDetailsResponse.Body);
+        return "Failed to download with an unknown error: " + appleDetailsResponse.Body;
+    }
+
     url = appleResponseJson["download"]["zip"]["url"];
     archiveName = "ffmpeg.zip";
     pathInArchive = "ffmpeg";
