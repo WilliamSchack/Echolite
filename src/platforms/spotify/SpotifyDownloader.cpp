@@ -4,7 +4,7 @@ SpotifyDownloader::SpotifyDownloader() : _spotify() {}
 
 ELinkType SpotifyDownloader::GetLinkType(const std::string& url)
 {
-    if (StringUtils::Contains(url, "track") || StringUtils::Contains(url, "episode"))
+    if (StringUtils::Contains(url, "track") || StringUtils::Contains(url, "episode") || StringUtils::Contains(url, "show"))
         return ELinkType::Track;
 
     if (StringUtils::Contains(url, "playlist"))
@@ -35,7 +35,10 @@ TrackData SpotifyDownloader::GetTrack(const std::string& url)
 
     if (StringUtils::Contains(url, "episode"))
         return _spotify.GetEpisode(id);
-    
+
+    if (StringUtils::Contains(url, "show"))
+        return _spotify.GetShow(id);
+
     return _spotify.GetTrack(id);
 }
 

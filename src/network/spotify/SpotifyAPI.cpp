@@ -60,6 +60,14 @@ TrackData SpotifyAPI::GetEpisode(const std::string& id)
     return ParseTrack(json);
 }
 
+TrackData SpotifyAPI::GetShow(const std::string& id)
+{
+    nlohmann::json json = GetPageJson("show", id);
+    if (json.empty()) return TrackData(EPlatform::Unknown);
+
+    return ParseTrack(json);
+}
+
 AlbumTracks SpotifyAPI::GetAlbum(const std::string& id)
 {
     nlohmann::json json = GetPageJson("album", id);
@@ -144,6 +152,8 @@ PlaylistTracks SpotifyAPI::GetPlaylist(const std::string& id)
 TrackData SpotifyAPI::ParseTrack(nlohmann::json json)
 {
     // New playlists contain both itemV2 & itemV3, prefer itemV2 as it has more data
+
+    Logger::Debug(json.dump());
 
     if (json.contains("track"))       json = json["track"];
     else if (json.contains("itemV2")) json = json["itemV2"]["data"];
@@ -310,9 +320,11 @@ std::vector<TrackData> SpotifyAPI::ParseTracks(const nlohmann::json& json)
 ArtistData SpotifyAPI::ParseArtist(const nlohmann::json& json)
 {
     ArtistData artist(EPlatform::Spotify);
-    artist.Id = StringUtils::Split(json["uri"], ":").back();
-    artist.Url = ARTIST_URL + artist.Id;
     artist.Name = json.contains("name") ? json["name"] : json["profile"]["name"];
+    if (json.contains("uri")) {
+        artist.Id = StringUtils::Split(json["uri"], ":").back();
+        artist.Url = ARTIST_URL + artist.Id;
+    }
 
     return artist;
 }

@@ -24,8 +24,8 @@ class SpotifyAPI
     public:
         // Returns all details but disc number
         static TrackData GetTrack(const std::string& id);
-
         static TrackData GetEpisode(const std::string& id);
+        static TrackData GetShow(const std::string& id);
 
         // Tracks return all details
         static AlbumTracks GetAlbum(const std::string& id);
