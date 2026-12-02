@@ -426,7 +426,7 @@ std::string SpotifyAPI::ParseDate(const nlohmann::json& json)
         return releaseDate;
     }
 
-    releaseDate = json["year"].get<int>();
+    releaseDate = std::to_string(json["year"].get<int>());
     if (json.contains("month")) releaseDate += "-" + std::to_string(json["month"].get<int>());
     if (json.contains("day"))   releaseDate += "-" + std::to_string(json["day"].get<int>());
 
