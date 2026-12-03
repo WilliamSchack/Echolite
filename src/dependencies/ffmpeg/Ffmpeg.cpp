@@ -169,7 +169,7 @@ std::string Ffmpeg::GetLatestVersionImpl()
     }
 
     nlohmann::json json = nlohmann::json::parse(response.Body, {}, false);
-    if (appleResponseJson.empty()) {
+    if (json.empty()) {
         Logger::Warning("Failed to get the latest version for FFmpeg: " + response.Body);
         return "";
     }
