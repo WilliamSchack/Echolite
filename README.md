@@ -188,25 +188,18 @@ If you have instead exported the cookies to a file, you can replace the file tha
 
 Getting the PO Token is a bit more complicated but if you are having trouble view the browser specific images below
 
-Open your browsers developer console (Usually F12) and go to the network tab. In the filter section enter "googlevideo.com" to only show results under the googlevideo.com domain
+Open your browsers developer console (Usually F12) and go to the network tab. In the filter section enter "v1/player"
 
 Now navigate to a song and start playing it. You will notice that some results now popup in the network tab. Click on any of them
+
+Click on the Request / Payload tab and in the request json find "serviceIntegrityDimensions" > "poToken". Copy the value of this field
 
 In the headers tab look for the POST Url and find the argument "pot". Copy everything to the right of the "=" and to the left of the "&" before the next argument
 
 <details>
-<summary><b> Firefox</b></summary>
-	
-> <img src="https://github.com/user-attachments/assets/e957ee3f-9346-456d-b8b2-323d456299e1" style="width: 50%; height: 50%;">
-> <img src="https://github.com/user-attachments/assets/c0e48308-719e-461d-8a48-c309ac2bb70f" style="width: 50%; height: 50%;">
-
-</details>
-
-<details>
 <summary><b> Chrome/Edge</b></summary>
 
-> <img src="https://github.com/user-attachments/assets/a571a6f5-0648-4f62-a4d7-bfd1742df6e5" style="width: 50%; height: 50%;">
-> <img src="https://github.com/user-attachments/assets/871d9412-2ca5-4d67-99b9-b9e4bd869c2e" style="width: 50%; height: 50%;">
+> <img src="https://github.com/user-attachments/assets/f556aff2-5150-4cdb-86c5-fd3a2fec542c" style="width: 50%; height: 50%;">
 
 </details>
 
