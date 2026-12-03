@@ -34,7 +34,7 @@ Echolite is an app that allows you to easily download songs from multiple platfo
 
 
 > [!NOTE]
-> Linux & MacOS builds **do not come packaged with the dependencies**. The app will detect system installed dependencies and use those, but if you do not have any installed, you can go to the Info Screen, then the Updates tab and download any that are not installed
+> Linux & MacOS builds **do not come packaged with the dependencies**. The app will detect system installed dependencies and use those, but if you do not have any installed, you will be prompted to install the rest when opening the app
 
 <details>
 <summary><b> MacOS "Echolite is damaged and can't be opened" </b></summary>
