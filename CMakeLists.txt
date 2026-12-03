@@ -222,8 +222,6 @@ elseif (UNIX AND INCLUDE_DEPS)
                 --desktop-file "${DESKTOP_FILE}"
                 --icon-file "${APP_ICON_LINUX}"
                 --icon-filename "${APP_ID}"
-                --exclude-library "libnss3.so"
-                --exclude-library "libnssutil3.so"
                 --plugin qt
         VERBATIM
     )
@@ -244,4 +242,12 @@ elseif (UNIX AND INCLUDE_DEPS)
     else()
         message(WARNING "The wayland qt module was not found, wayland will not work.")
     endif()
+
+    # Remove libnss to fix qwebengine not running
+    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E rm -f
+            "${OUTPUT_DIR}/usr/lib/libnss3.so"
+            "${OUTPUT_DIR}/usr/lib/libnssutil3.so"
+        VERBATIM
+    )
 endif()
