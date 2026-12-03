@@ -12,6 +12,8 @@ body:
     attributes:
       label: Checklist
       options:
+        - label: This was not created or written by an LLM as per the [NO AI / NO LLM POLICY](https://github.com/WilliamSchack/Echolite/blob/main/NO-AI.md)
+          required: true
         - label: I am using the latest version as listed [here](https://github.com/WilliamSchack/Echolite/releases/latest)
           required: true
   - type: textarea
