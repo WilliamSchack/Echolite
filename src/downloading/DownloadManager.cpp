@@ -125,6 +125,9 @@ bool DownloadManager::RequestDownload(const std::string& url, const std::string&
 
 void DownloadManager::StartDownload(const std::string& url, const std::string& directory)
 {
+    Logger::Info("Attempting to start download for (" + url + ")");
+    Logger::Flush();
+
     std::string directoryValidated = FileUtils::ValidateDirectory(directory);
     if (!std::filesystem::exists(FileUtils::PathFromUtf8(directoryValidated))) {
         DownloadFailedToStartEvent event;
