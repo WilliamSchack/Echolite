@@ -41,7 +41,7 @@ class SpotifyAPI
 
         static TrackData ParseTrack(nlohmann::json json);
         static TrackData ParseTrackV3(nlohmann::json json);
-        static std::vector<TrackData> ParseTracks(const nlohmann::json& json);
+        static std::vector<TrackData> ParseTracks(const nlohmann::json& json, const bool& addPlaylistNumbers = false);
 
         static ArtistData ParseArtist(const nlohmann::json& json);
         static std::vector<ArtistData> ParseArtists(const nlohmann::json& json);

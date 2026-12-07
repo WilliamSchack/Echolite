@@ -163,8 +163,9 @@ TrackData SpotifyAPI::ParseTrack(nlohmann::json json)
         type = json.contains("showOrAudiobook") ? "Episode" : "Track";
 
     std::string baseUrl = TRACK_URL;
-    if      (type == "Episode")   baseUrl = EPISODE_URL;
-    else if (type == "Audiobook") baseUrl = SHOW_URL;
+    if      (type == "Episode")    baseUrl = EPISODE_URL;
+    else if (type == "Audiobook")  baseUrl = SHOW_URL;
+    else if (type == "LocalTrack") return TrackData(EPlatform::Spotify);
 
     TrackData track(EPlatform::Spotify);
     track.Id = StringUtils::Split(json["uri"], ":").back();
@@ -185,12 +186,12 @@ TrackData SpotifyAPI::ParseTrack(nlohmann::json json)
     else if (json.contains("audiobookDuration"))
         durationJson = json["audiobookDuration"];
 
-    track.SetDuration(durationJson["totalMilliseconds"]);
+    track.SetDuration(durationJson.value("totalMilliseconds", 0));
 
     // Explicit
     nlohmann::json contentRatings = {};
-    if (json.contains("contentRatingsV2"))     contentRatings = json["contentRatingsV2"];
-    else if (json.contains("contentRatingV2")) contentRatings = json["contentRatingV2"];
+    if      (json.contains("contentRatingsV2")) contentRatings = json["contentRatingsV2"];
+    else if (json.contains("contentRatingV2"))  contentRatings = json["contentRatingV2"];
 
     if (!contentRatings.empty()) {
         for (std::string value : contentRatings["labels"]) {
@@ -319,13 +320,21 @@ TrackData SpotifyAPI::ParseTrackV3(nlohmann::json json)
     return track;
 }
 
-std::vector<TrackData> SpotifyAPI::ParseTracks(const nlohmann::json& json)
+std::vector<TrackData> SpotifyAPI::ParseTracks(const nlohmann::json& json, const bool& addPlaylistNumbers)
 {
     std::vector<TrackData> tracks;
     if (!json.is_array()) return tracks;
 
-    for (const nlohmann::json& trackJson : json) {
-        tracks.push_back(ParseTrack(trackJson));
+    for (int i = 0; i < tracks.size(); i++) {
+        const nlohmann::json& trackJson = json[i];
+
+        TrackData track = ParseTrack(trackJson);
+        if (track.Id.empty()) continue;
+
+        if (addPlaylistNumbers)
+            track.PlaylistTrackNumber = i + 1;
+
+        tracks.push_back(track);
     }
 
     return tracks;
@@ -439,11 +448,7 @@ PlaylistTracks SpotifyAPI::ParsePlaylist(const nlohmann::json& json)
     playlist.Owner = owner;
 
     // Tracks
-    std::vector<TrackData> tracks = ParseTracks(playlistJson["content"]["items"]);
-
-    for (int i = 0; i < tracks.size(); i++) {
-        tracks[i].PlaylistTrackNumber = i + 1;
-    }
+    std::vector<TrackData> tracks = ParseTracks(playlistJson["content"]["items"], true);
 
     playlistTracks.Data = playlist;
     playlistTracks.Tracks = tracks;
