@@ -325,7 +325,7 @@ std::vector<TrackData> SpotifyAPI::ParseTracks(const nlohmann::json& json, const
     std::vector<TrackData> tracks;
     if (!json.is_array()) return tracks;
 
-    for (int i = 0; i < tracks.size(); i++) {
+    for (int i = 0; i < json.size(); i++) {
         const nlohmann::json& trackJson = json[i];
 
         TrackData track = ParseTrack(trackJson);
