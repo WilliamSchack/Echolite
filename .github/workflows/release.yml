@@ -56,9 +56,10 @@ jobs:
           #- os: windows-11-arm
           #  arch: arm64
           #  qt_host: windows_arm64
-          - os: macos-15-intel
-            arch: x86_64
-            qt_host: mac
+          # Intel based mac runners are being removed and are currently causing issues
+          #- os: macos-15-intel
+          #  arch: x86_64
+          #  qt_host: mac
           - os: macos-latest
             arch: arm64
             qt_host: mac
