@@ -100,7 +100,13 @@ std::string StringUtils::RemoveLast(const std::string& string, const int& charAm
 std::string StringUtils::Trim(const std::string& string)
 {
     size_t firstCharIndex = string.find_first_not_of(' ');
+    if (firstCharIndex == std::string::npos)
+        firstCharIndex = 0;
+
     size_t lastCharIndex = string.find_last_not_of(' ');
+    if (lastCharIndex == std::string::npos)
+        lastCharIndex = string.length() - 1;
+
     return string.substr(firstCharIndex, (lastCharIndex - firstCharIndex + 1));
 }
 
