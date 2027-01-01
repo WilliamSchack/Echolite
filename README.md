@@ -217,8 +217,7 @@ The main bulk of the work is now complete with v2! With this refactor it will be
 
 **Post v2 (In Order)**
 
-- Initial bug fixing
-	- This is a massive remake so there are bound to be many bugs, I want to dedicate some time to fixing those as people discover them
+- Local file support
 - Metadata providers to fill in missing data
 - Lyrics providers
 - Better CLI Support
