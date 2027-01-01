@@ -102,6 +102,9 @@ float YoutubeSearcher::ScoreTrack(const TrackData& src, const TrackData& track)
     float titleScore = std::max(titleRegularScore, titleLowerScore); // Use the higher score
     totalScore += titleScore;
 
+    if (titleScore < 0.2)
+        return 0;
+
     // Time score
     double timeScore = (SECONDS_DIFFERENCE_ALLOWED - std::abs((int)track.DurationSeconds - (int)src.DurationSeconds)) / SECONDS_DIFFERENCE_ALLOWED;
     totalScore += timeScore;
