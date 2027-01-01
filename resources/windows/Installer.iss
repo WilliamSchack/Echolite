@@ -3,7 +3,7 @@
 ; Non-commercial use only.
 
 #define MyAppName "Echolite"
-#define MyAppVersion "2.1.2"
+#define MyAppVersion "2.1.3"
 #define MyAppPublisher "William Schack"
 #define MyAppURL "https://echolite.app"
 #define MyAppExeName "Echolite.exe"
