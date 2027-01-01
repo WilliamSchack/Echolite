@@ -58,7 +58,8 @@ std::string StringUtils::ToLower(const std::string& string)
 {
     std::string stringLower = string;
     std::transform(stringLower.begin(), stringLower.end(), stringLower.begin(),
-        [](unsigned char c){ return std::tolower(c); });
+        [](unsigned char c){ return std::tolower(c);
+    });
 
     return stringLower;
 }
@@ -94,6 +95,13 @@ std::string StringUtils::RemoveFirst(const std::string& string, const int& charA
 std::string StringUtils::RemoveLast(const std::string& string, const int& charAmount)
 {
     return string.substr(0, string.size() - charAmount);
+}
+
+std::string StringUtils::Trim(const std::string& string)
+{
+    size_t firstCharIndex = string.find_first_not_of(' ');
+    size_t lastCharIndex = string.find_last_not_of(' ');
+    return string.substr(firstCharIndex, (lastCharIndex - firstCharIndex + 1));
 }
 
 std::vector<std::string> StringUtils::Split(const std::string& string, const std::string& delimiter)

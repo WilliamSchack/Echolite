@@ -3,16 +3,16 @@
 
 #include "TagHandlerResult.h"
 #include "TagReplacerResult.h"
+#include "StringUtils.h"
 
 #include <vector>
-#include <string>
 
 class ITagHandler
 {
     public:
         virtual ~ITagHandler() = default;
 
-        TagHandlerResult FormatString(const std::string& string, const char& openingChar, const char& closingChar);
+        TagHandlerResult FormatString(const std::string& string, const char& openingChar, const char& closingChar, const bool& trimWhitespaces = true);
         virtual std::vector<std::string> GetValidTags() const = 0;
     private:
         virtual TagReplacerResult TagReplacer(const std::string& tag) = 0;

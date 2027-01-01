@@ -26,6 +26,7 @@ class StringUtils
         static std::wstring RemoveChar(std::wstring string, const char& c);
         static std::string RemoveFirst(const std::string& string, const int& charAmount = 1);
         static std::string RemoveLast(const std::string& string, const int& charAmount = 1);
+        static std::string Trim(const std::string& string);
         static std::vector<std::string> Split(const std::string& string, const std::string& delimiter);
         static double LevenshteinDistanceSimilarity(const std::string& s1, const std::string& s2);
         static unsigned int TimeToSeconds(const std::string& string);

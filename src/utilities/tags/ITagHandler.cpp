@@ -1,6 +1,6 @@
 #include "ITagHandler.h"
 
-TagHandlerResult ITagHandler::FormatString(const std::string& string, const char& openingChar, const char& closingChar)
+TagHandlerResult ITagHandler::FormatString(const std::string& string, const char& openingChar, const char& closingChar, const bool& trimWhitespaces)
 {
     TagHandlerResult result;
     result.Error = ETagError::None;
@@ -52,6 +52,9 @@ TagHandlerResult ITagHandler::FormatString(const std::string& string, const char
 
         currentCharIndex = nextClosingIndex + 1;
     }
+
+    if (trimWhitespaces)
+        formattedString = StringUtils::Trim(formattedString);
 
     result.FormattedString = formattedString;
     return result;

@@ -20,9 +20,6 @@ DownloadResult TrackDownloader::DownloadTrack(const TrackData& track, const EPla
 
     SetProgress(eventCallback, track, 0.0, "Setting Up...");
 
-    // TODO: Move below into seperate files and functions
-    //       Just getting it working at the moment
-
     // == Get paths
     std::unique_ptr<ICodec> targetCodec = CodecFactory::Create(Config::CodecExtension);
     if (targetCodec == nullptr) {
